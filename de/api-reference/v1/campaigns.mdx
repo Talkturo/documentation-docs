@@ -1,0 +1,913 @@
+---
+title: Kampagnen
+description: Erstellen und verwalten Sie Kampagnen, steuern Sie ihren Status und verwalten Sie Kontakte über die Talkturo REST-API v1.
+---
+
+## Endpunkte für Kampagnen
+
+Erstellen und verwalten Sie Kampagnen und ihre Kontakte über die REST-API v1. Authentifizieren Sie Anfragen mit einem API-Schlüssel im `Authorization`-Header.
+
+Das Lesen von Kampagnen und ihren Kontakten erfordert den Scope `campaigns:read`. Das Erstellen und Ändern von Kampagnen sowie das Verwalten ihrer Kontakte erfordert `campaigns:write`.
+
+Jede `POST`- und `PATCH`-Anfrage auf dieser Seite erfordert einen `Idempotency-Key`-Header. Der Schlüssel muss dem Muster `^[A-Za-z0-9:_.-]{1,100}$` entsprechen. Eine Wiederholung gibt die gespeicherte Antwort mit `Idempotent-Replayed: true` zurück. Antworten mit `5xx`-Status werden nicht gespeichert. Schlüssel werden 24 Stunden lang aufbewahrt.
+
+## Kampagnen auflisten
+
+`GET /api/v1/campaigns` gibt die Kampagnen des Arbeitsbereichs zurück, beginnend mit der neuesten. Gelöschte Kampagnen sind ausgeschlossen. Jede Kampagne enthält die in der Kampagne gespeicherten Zählwerte.
+
+<Request tabs="cURL">
+
+```bash
+curl -G "https://app.talkturo.com/api/v1/campaigns" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "status=running" \
+  --data-urlencode "limit=25"
+```
+
+</Request>
+
+<Response tabs="200">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Abfrageparameter
+
+<ParamField query="limit" param-type="integer">
+
+Maximale Anzahl zurückgegebener Kampagnen. Der Standardwert ist `25`, der Höchstwert `100`.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Opaker Cursor, den die API ausgibt. Übergeben Sie `next_cursor` aus der vorherigen Antwort, um die nächste Seite abzurufen.
+
+</ParamField>
+
+<ParamField query="status" param-type="string" enum="draft,scheduled,running,paused,completed,cancelled">
+
+Filtert nach dem Status der Kampagne.
+
+</ParamField>
+
+<ParamField query="assistant_id" param-type="string">
+
+Filtert nach der UUID des Assistenten.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Kampagnen, die den Filtern entsprechen.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor für die nächste Seite oder `null`, wenn keine nächste Seite existiert.
+
+</ResponseField>
+
+### Fehlercodes
+
+Ein Cursor, den die API nicht ausgegeben hat, gibt `400 invalid_request` mit einem Felddetail für `cursor` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Kampagne erstellen
+
+`POST /api/v1/campaigns` erstellt eine Kampagne mit dem Status `draft` oder, wenn `scheduled_start_at` angegeben ist, mit dem Status `scheduled`. Beim Erstellen werden keine Kontakte angerufen. Um Anrufe zu beginnen, [starten Sie die Kampagne](#kampagne-starten).
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/campaigns" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-create-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "assistant_id": "d176773e-99b1-4aac-9e2e-c97f15198a20",
+    "name": "Customer follow-up",
+    "from_number_ids": ["a1f9530e-0247-48ec-a452-745509c383af"]
+  }'
+```
+
+</Request>
+
+Eine erfolgreiche Anfrage gibt `201` mit dem Kampagnenobjekt und einem `Location`-Header zurück, der auf `/api/v1/campaigns/{id}` verweist. Die Antwort kann auch eine Zeichenfolge `warning` auf oberster Ebene enthalten.
+
+### Body-Parameter
+
+<ParamField body="assistant_id" param-type="string" required="true">
+
+UUID des Assistenten im Arbeitsbereich, für den ausgehende Anrufe aktiviert sind.
+
+</ParamField>
+
+<ParamField body="name" param-type="string" required="true">
+
+Name der Kampagne mit 1 bis 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="description" param-type="string | null">
+
+Beschreibung mit höchstens 2.000 Zeichen.
+
+</ParamField>
+
+<ParamField body="from_number_ids" param-type="array">
+
+UUIDs der Telefonnummern, von denen die Kampagne aus anruft. Das Array enthält höchstens 50 IDs.
+
+</ParamField>
+
+<ParamField body="scheduled_start_at" param-type="string">
+
+Geplanter Start als ISO-8601-Zeitstempel.
+
+</ParamField>
+
+<ParamField body="scheduled_end_at" param-type="string | null">
+
+Geplantes Ende als ISO-8601-Zeitstempel.
+
+</ParamField>
+
+<ParamField body="days_of_week" param-type="array | null">
+
+Ein bis sieben Wochentage als Ganzzahlen, von `1` für Montag bis `7` für Sonntag.
+
+</ParamField>
+
+<ParamField body="day_windows" param-type="object | null">
+
+Ordnet einem Wochentag ein Array von Zeichenfolgenpaaren `[start, end]` zu.
+
+</ParamField>
+
+<ParamField body="call_window_start" param-type="string">
+
+Beginn des Anruffensters im Format `HH:MM` oder `HH:MM:SS`.
+
+</ParamField>
+
+<ParamField body="call_window_end" param-type="string">
+
+Ende des Anruffensters im Format `HH:MM` oder `HH:MM:SS`.
+
+</ParamField>
+
+<ParamField body="call_window_timezone" param-type="string">
+
+Zeitzone des Anruffensters mit höchstens 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="max_concurrent_calls" param-type="integer">
+
+Maximale Anzahl gleichzeitiger Anrufe, von `1` bis `10`.
+
+</ParamField>
+
+<ParamField body="max_attempts_per_contact" param-type="integer">
+
+Maximale Anzahl von Versuchen pro Kontakt, von `1` bis `20`.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes" param-type="integer">
+
+Verzögerung zwischen erneuten Versuchen in Minuten, von `0` bis `10080`.
+
+</ParamField>
+
+<ParamField body="settings" param-type="object">
+
+Einstellungen der Kampagne.
+
+</ParamField>
+
+<ParamField body="webhook_enabled" param-type="boolean">
+
+Gibt an, ob der Webhook der Kampagne aktiviert ist.
+
+</ParamField>
+
+<ParamField body="webhook_url" param-type="string">
+
+Webhook-URL mit höchstens 2.000 Zeichen.
+
+</ParamField>
+
+<ParamField body="webhook_secret" param-type="string">
+
+Webhook-Geheimnis mit höchstens 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="webhook_events" param-type="array">
+
+Bis zu 50 Ereigniszeichenfolgen mit jeweils höchstens 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="live_sync" param-type="boolean">
+
+Gibt an, ob die Live-Synchronisierung aktiviert ist.
+
+</ParamField>
+
+<ParamField body="no_auto_complete" param-type="boolean">
+
+Gibt an, ob der automatische Abschluss verhindert wird.
+
+</ParamField>
+
+<ParamField body="enrollment" param-type="object">
+
+Optionen für die Aufnahme von Kontakten.
+
+</ParamField>
+
+<ParamField body="enrollment.mode" required="true">
+
+Aufnahmemodus. Erforderlich, wenn `enrollment` angegeben ist.
+
+</ParamField>
+
+<ParamField body="enrollment.not_yet_dialed" param-type="boolean">
+
+Gibt an, ob noch nicht angerufene Kontakte ausgewählt werden.
+
+</ParamField>
+
+<ParamField body="enrollment.added_after" param-type="string">
+
+ISO-8601-Zeitstempel zur Auswahl von Kontakten, die danach hinzugefügt wurden.
+
+</ParamField>
+
+<ParamField body="enrollment.import_batch_ids" param-type="array">
+
+Bis zu 100 UUIDs von Import-Chargen.
+
+</ParamField>
+
+<ParamField body="enrollment.search" param-type="string">
+
+Suchwert mit höchstens 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="enrollment.lead_status" param-type="string">
+
+Lead-Status mit höchstens 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="enrollment.max_to_add" param-type="integer">
+
+Maximale Anzahl hinzuzufügender Kontakte, von `1` bis `100000`.
+
+</ParamField>
+
+### Fehlercodes
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `400` | `invalid_request` | Ein erforderliches Feld, der Aufnahmemodus, die Webhook-URL, der Zeitplan, ein Wochentag, das Anruffenster, der Assistent oder eine Ausgangsnummer ist ungültig. |
+| `409` | `conflict` | Eine Ausgangsnummer gehört zu einem anderen Assistenten oder der Assistent hat bereits eine aktive Kampagne. |
+| `422` | `verification_required` | Der Arbeitsbereich muss die Identitätsverifizierung abschließen. |
+| `500` | `internal_error` | Die Kampagne konnte nicht gespeichert werden. |
+
+Feldbezogene Ablehnungen enthalten die Details `field` und `problem`. Manche Ablehnungen enthalten auch ein `meta`-Objekt, etwa bei fehlenden Ausgangsnummern oder einer Kampagne, die einen Konflikt verursacht. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Kampagne abrufen
+
+`GET /api/v1/campaigns/{id}` gibt eine Kampagne mit aktuellen Zählwerten zurück.
+
+<Request tabs="cURL">
+
+```bash
+curl "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+### Fehlercodes
+
+Eine ID, die keine UUID ist, eine gelöschte Kampagne oder eine Kampagne außerhalb des Arbeitsbereichs gibt `404 not_found` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Kampagne aktualisieren
+
+`PATCH /api/v1/campaigns/{id}` ändert die Einstellungen einer Kampagne. Pausieren Sie eine Kampagne, die gerade Anrufe ausführt, bevor Sie ihre Einstellungen ändern.
+
+<Request tabs="cURL">
+
+```bash
+curl -X PATCH "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-update-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Customer follow-up, revised",
+    "max_concurrent_calls": 3
+  }'
+```
+
+</Request>
+
+Eine erfolgreiche Anfrage gibt `200` mit dem Kampagnenobjekt zurück und kann auch eine Zeichenfolge `warning` enthalten. Wenn Sie `scheduled_start_at` für einen Entwurf setzen, wechselt dessen Status zu `scheduled`.
+
+Der Body ist strikt: Unbekannte Felder werden abgelehnt und mindestens ein Feld muss angegeben werden. `status` wird nicht akzeptiert. Verwenden Sie stattdessen die [Endpunkte für Statuswechsel](#status-einer-kampagne-andern).
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+### Body-Parameter
+
+Die folgenden Felder werden auch beim Erstellen akzeptiert und unter [Kampagne erstellen](#body-parameter) beschrieben: `name`, `description`, `from_number_ids`, `scheduled_start_at`, `scheduled_end_at`, `days_of_week`, `day_windows`, `call_window_start`, `call_window_end`, `call_window_timezone`, `max_concurrent_calls`, `max_attempts_per_contact`, `retry_delay_minutes`, `settings`, `no_auto_complete`, `live_sync`, `webhook_enabled`, `webhook_url`, `webhook_secret` und `webhook_events`.
+
+Der Endpunkt zum Aktualisieren akzeptiert außerdem die folgenden Felder:
+
+<ParamField body="voicemail_drop_message" param-type="string">
+
+Mailbox-Nachricht mit höchstens 4.000 Zeichen.
+
+</ParamField>
+
+<ParamField body="voicemail_detection_enabled">
+
+Gibt an, ob die Mailbox-Erkennung aktiviert ist.
+
+</ParamField>
+
+<ParamField body="voicemail_action" enum="leave_message,hangup">
+
+Aktion bei einer Mailbox.
+
+</ParamField>
+
+<ParamField body="voicemail_message_attempts">
+
+Versuche für die Mailbox-Nachricht.
+
+</ParamField>
+
+<ParamField body="unavailable_action" enum="retry,fail">
+
+Aktion, wenn ein Kontakt nicht erreichbar ist.
+
+</ParamField>
+
+<ParamField body="voicemail_detection_config">
+
+Konfiguration der Mailbox-Erkennung.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes_no_answer">
+
+Verzögerung bis zum erneuten Versuch bei ausbleibender Antwort.
+
+</ParamField>
+
+<ParamField body="max_call_duration_minutes">
+
+Maximale Anrufdauer in Minuten.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes_busy">
+
+Verzögerung bis zum erneuten Versuch bei besetzter Leitung.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes_error">
+
+Verzögerung bis zum erneuten Versuch bei einem Fehler.
+
+</ParamField>
+
+<ParamField body="retry_on_error">
+
+Gibt an, ob bei einem Fehler ein erneuter Versuch erfolgt.
+
+</ParamField>
+
+<ParamField body="use_contact_timezone_for_call_window">
+
+Gibt an, ob für das Anruffenster die Zeitzone des Kontakts verwendet wird.
+
+</ParamField>
+
+<ParamField body="retry_backoff_mode" enum="fixed,exponential">
+
+Modus für die Verzögerung zwischen erneuten Versuchen.
+
+</ParamField>
+
+<ParamField body="retry_backoff_multiplier">
+
+Multiplikator für die Verzögerung zwischen erneuten Versuchen.
+
+</ParamField>
+
+<ParamField body="retry_backoff_max_minutes">
+
+Maximale Verzögerung zwischen erneuten Versuchen in Minuten.
+
+</ParamField>
+
+<ParamField body="max_attempts_no_answer">
+
+Maximale Anzahl von Versuchen bei ausbleibender Antwort.
+
+</ParamField>
+
+<ParamField body="max_attempts_busy">
+
+Maximale Anzahl von Versuchen bei besetzter Leitung.
+
+</ParamField>
+
+<ParamField body="max_attempts_error">
+
+Maximale Anzahl von Versuchen bei einem Fehler.
+
+</ParamField>
+
+### Fehlercodes
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `400` | `invalid_request` | Der Body ist leer oder enthält ein ungültiges Feld oder einen ungültigen Wert, oder eine Ausgangsnummer fehlt oder existiert nicht. |
+| `404` | `not_found` | Die Kampagne wurde nicht gefunden. |
+| `409` | `invalid_state` | Der angeforderte Statuswechsel ist ungültig. |
+| `409` | `conflict` | Die Kampagne ist während laufender Anrufe gesperrt, eine Ausgangsnummer gehört zu einem anderen Assistenten oder der Assistent hat eine andere aktive Kampagne. |
+| `422` | `verification_required` | Der Arbeitsbereich muss die Identitätsverifizierung abschließen. |
+| `422` | `insufficient_credits` | Der Arbeitsbereich verfügt über zu wenig Guthaben. |
+| `500` | `internal_error` | Die Aktualisierung konnte nicht abgeschlossen werden. |
+
+Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Status einer Kampagne ändern
+
+Jede Aktion erfordert `campaigns:write` und einen `Idempotency-Key`. Senden Sie keinen Anfrage-Body. Eine erfolgreiche Aktion gibt `200` mit der aktualisierten Kampagne zurück.
+
+| Aktueller Status | Zulässige Aktionen |
+| --- | --- |
+| `draft` | Starten, abbrechen |
+| `scheduled` | Starten, pausieren, abbrechen |
+| `running` | Pausieren, abbrechen |
+| `paused` | Fortsetzen, starten, abbrechen |
+| `completed` | Keine |
+| `cancelled` | Keine |
+
+Starten oder Fortsetzen setzt den Status auf `running`. Pausieren setzt ihn auf `paused`, Abbrechen auf `cancelled`. Eine abgebrochene Kampagne kann nicht erneut gestartet werden.
+
+### Kampagne starten
+
+`POST /api/v1/campaigns/{id}/start` startet eine Kampagne mit dem Status `draft`, `scheduled` oder `paused`.
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/start" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-start-01" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Kampagne pausieren
+
+`POST /api/v1/campaigns/{id}/pause` pausiert eine Kampagne mit dem Status `scheduled` oder `running`.
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/pause" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-pause-01" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Kampagne fortsetzen
+
+`POST /api/v1/campaigns/{id}/resume` setzt eine Kampagne mit dem Status `paused` fort.
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/resume" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-resume-01" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Kampagne abbrechen
+
+`POST /api/v1/campaigns/{id}/cancel` bricht eine Kampagne mit dem Status `draft`, `scheduled`, `running` oder `paused` ab.
+
+<Callout kind="alert">
+
+Der Abbruch kann nicht rückgängig gemacht werden. Eine abgebrochene Kampagne kann nicht erneut gestartet werden.
+
+</Callout>
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/cancel" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-cancel-01" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+### Fehlercodes
+
+Eine Aktion, die im aktuellen Status nicht zulässig ist, gibt `409 invalid_state` mit den Details `status` und `allowed` zurück. Die Identitätsprüfung des Arbeitsbereichs gibt `422 verification_required` mit einem Detail `reason` zurück.
+
+Beim Starten und Fortsetzen werden Guthaben, Anruffenster, Ausgangsnummern und der Trunk geprüft. Je nach Ablehnungsgrund können `422 insufficient_credits`, `409 conflict`, `404 not_found`, `422 invalid_state`, `400 invalid_request` oder `500 internal_error` zurückgegeben werden. Wenn eine andere Kampagne des Assistenten aktiv ist, geben Starten und Fortsetzen `409 conflict` mit dem Detail `conflicting_campaign` zurück.
+
+Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Kampagnenkontakte auflisten
+
+`GET /api/v1/campaigns/{id}/contacts` gibt die aufgenommenen Kontakte beginnend mit dem neuesten zurück, einschließlich Status und Ergebnis jedes Kontakts.
+
+<Request tabs="cURL">
+
+```bash
+curl -G "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "status=pending" \
+  --data-urlencode "limit=25"
+```
+
+</Request>
+
+<Response tabs="200">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+### Abfrageparameter
+
+<ParamField query="limit" param-type="integer">
+
+Maximale Anzahl zurückgegebener Aufnahmedatensätze. Der Standardwert ist `25`, der Höchstwert `100`.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Opaker Cursor, den die API ausgibt. Übergeben Sie `next_cursor` aus der vorherigen Antwort, um die nächste Seite abzurufen.
+
+</ParamField>
+
+<ParamField query="status" param-type="string" enum="pending,queued,calling,completed,skipped,failed">
+
+Filtert nach dem Aufnahmestatus.
+
+</ParamField>
+
+<ParamField query="outcome" param-type="string" enum="answered,voicemail,no_answer,busy,invalid_number,declined,do_not_call,error">
+
+Filtert nach dem Ergebnis der Aufnahme.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Aufnahmedatensätze.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor für die nächste Seite oder `null`, wenn keine nächste Seite existiert.
+
+</ResponseField>
+
+Jeder Aufnahmedatensatz enthält:
+
+<ResponseField name="id">
+
+ID des Aufnahmedatensatzes.
+
+</ResponseField>
+
+<ResponseField name="contact_id">
+
+ID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="contact" field-type="object | null">
+
+Kontaktdetails oder `null`, wenn der Kontakt nicht mehr vorhanden ist.
+
+</ResponseField>
+
+<ResponseField name="contact.id">
+
+ID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="contact.name">
+
+Name des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="contact.phone">
+
+Telefonnummer des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="contact.do_not_call">
+
+Wert für die Anrufsperre des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="status">
+
+Aufnahmestatus.
+
+</ResponseField>
+
+<ResponseField name="outcome">
+
+Ergebnis oder `null`, wenn kein Ergebnis gesetzt ist.
+
+</ResponseField>
+
+<ResponseField name="disposition">
+
+Disposition der Aufnahme.
+
+</ResponseField>
+
+<ResponseField name="attempts">
+
+Anzahl der Versuche für die Aufnahme.
+
+</ResponseField>
+
+<ResponseField name="last_attempt_at">
+
+Zeitpunkt des letzten Versuchs.
+
+</ResponseField>
+
+<ResponseField name="next_attempt_at">
+
+Zeitpunkt des nächsten Versuchs.
+
+</ResponseField>
+
+<ResponseField name="completed_at">
+
+Zeitpunkt des Abschlusses.
+
+</ResponseField>
+
+<ResponseField name="call_ids" field-type="array">
+
+IDs der Anrufe, die durch die Aufnahme entstanden sind.
+
+</ResponseField>
+
+<ResponseField name="created_at">
+
+Zeitpunkt der Erstellung des Aufnahmedatensatzes.
+
+</ResponseField>
+
+### Fehlercodes
+
+Ein unbekannter Wert für `status` oder `outcome` gibt `400 invalid_request` mit den zulässigen Werten zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Kampagnenkontakte hinzufügen
+
+`POST /api/v1/campaigns/{id}/contacts` fügt bestehende Kontakte, direkt angegebene Kontakte oder beides hinzu. Senden Sie mindestens einen und höchstens 1.000 Einträge über beide Arrays hinweg.
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-contacts-add-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "contact_ids": ["7d17c72b-3925-44fb-b640-d9e8167ac48a"],
+    "contacts": [
+      {
+        "name": "Jane Chen",
+        "phone": "+14155550123",
+        "variables": {
+          "customer_name": "Jane Chen"
+        }
+      }
+    ]
+  }'
+```
+
+</Request>
+
+Der Endpunkt gibt `200` mit einem Ergebnis für jeden Eintrag in der gesendeten Reihenfolge zurück. Kontakte auf der Anrufsperrliste werden nicht aufgenommen. Ein während der Anfrage erstellter Kontakt wird der Kontaktgruppe der Kampagne hinzugefügt.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="contact_ids" param-type="array">
+
+UUIDs der hinzuzufügenden Kontakte.
+
+</ParamField>
+
+<ParamField body="contacts" param-type="array">
+
+Direkt angegebene Kontakte, die hinzugefügt werden sollen.
+
+</ParamField>
+
+<ParamField body="contacts[].phone" required="true">
+
+Telefonnummer. Nach dem Entfernen von Leerzeichen, Klammern, Punkten und Bindestrichen muss die Nummer mit `+` beginnen, gefolgt von 7 bis 15 Ziffern.
+
+</ParamField>
+
+<ParamField body="contacts[].name">
+
+Name des Kontakts.
+
+</ParamField>
+
+<ParamField body="contacts[].variables">
+
+Variablen des Kontakts.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="added">
+
+Anzahl der tatsächlich hinzugefügten Kontakte.
+
+</ResponseField>
+
+<ResponseField name="total">
+
+Anzahl der Einzelergebnisse.
+
+</ResponseField>
+
+<ResponseField name="results" field-type="array">
+
+Einzelergebnisse in der gesendeten Reihenfolge.
+
+</ResponseField>
+
+<ResponseField name="results[].contact_id">
+
+ID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="results[].phone">
+
+Telefonnummer des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="results[].result">
+
+Einer der Werte `added`, `already_in_campaign`, `invalid_phone`, `do_not_call`, `not_found`, `no_phone` oder `failed`.
+
+</ResponseField>
+
+Eine Telefonnummer, die das erforderliche Format nicht erfüllt, erhält das Einzelergebnis `invalid_phone`. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Kampagnenkontakt entfernen
+
+`DELETE /api/v1/campaigns/{id}/contacts/{contact_id}` entfernt einen Kontakt aus einer Kampagne und gibt `204 No Content` zurück. Der Kontakt selbst wird nicht gelöscht.
+
+<Request tabs="cURL">
+
+```bash
+curl -X DELETE "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/contacts/7d17c72b-3925-44fb-b640-d9e8167ac48a" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+Das Entfernen ist nur zulässig, solange die Aufnahme den Status `pending` hat und weder ein Versuch noch ein Anruf vorliegt. Wenn der Kontakt bereits in die Warteschlange gestellt oder angerufen wurde, pausieren Sie stattdessen die Kampagne.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+<ParamField path="contact_id" param-type="string" required="true">
+
+UUID des zu entfernenden Kontakts.
+
+</ParamField>
+
+### Fehlercodes
+
+Eine unbekannte Kampagne oder ein Kontakt, der nicht in der Kampagne aufgenommen ist, gibt `404 not_found` zurück. Eine Aufnahme, die nicht mehr entfernt werden kann, gibt `409 invalid_state` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Allgemeine Fehlercodes
+
+Anfragen mit API-Schlüssel können auf Kampagnenendpunkten die folgenden Fehler zurückgeben:
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `400` | `idempotency_key_required` | Ein erforderlicher Idempotenzschlüssel fehlt oder ist fehlerhaft. |
+| `400` | `invalid_request` | Die Validierung der Anfrage ist fehlgeschlagen. |
+| `401` | `unauthorized` | Der Bearer-Schlüssel fehlt oder ist ungültig. |
+| `403` | `missing_scope` | Dem Schlüssel fehlt der erforderliche Scope. |
+| `409` | `idempotency_key_reused` | Der Idempotenzschlüssel wurde erneut verwendet. |
+| `429` | `rate_limited` | Das stündliche Ratenlimit des Schlüssels wurde erreicht. Die Antwort enthält `Retry-After`. |
+| `500` | `internal_error` | Die Anfrage konnte nicht abgeschlossen werden. |
+
+Fehler enthalten ein `error`-Objekt mit `code`, `message`, `request_id` und `details`. Bei `invalid_request` enthält `details` Einträge mit `field` und `problem`.

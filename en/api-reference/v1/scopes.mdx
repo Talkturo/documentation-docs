@@ -1,0 +1,132 @@
+---
+title: Scopes and Permissions
+description: Review the scopes required by each Talkturo REST API v1 endpoint, wildcard permissions, spending access, and API key rate limits.
+---
+
+## API key permissions
+
+API key scopes control which REST API v1 operations a key can perform. A request without the required scope returns `403` with the error code `missing_scope`.
+
+### Available scopes
+
+| Resource | Scope | Access |
+|---|---|---|
+| Contacts | `contacts:read` | List and retrieve contacts. |
+| Contacts | `contacts:write` | Create, update, and delete contacts. |
+| Groups | `groups:read` | List groups and their contacts. |
+| Groups | `groups:write` | Create groups and add or remove their contacts. |
+| Campaigns | `campaigns:read` | List and retrieve campaigns and list their contacts. |
+| Campaigns | `campaigns:write` | Create and update campaigns, manage their contacts, and control campaign actions. |
+| Assistants | `assistants:read` | List and retrieve assistants. |
+| Assistants | `assistants:write` | Create and update assistants. |
+| Calls | `calls:read` | List and retrieve calls and access recordings. |
+| Calls | `calls:create` | Create calls. |
+| Messages | `messages:read` | Retrieve messages. |
+| Messages | `messages:send` | Send messages. |
+| Templates | `templates:read` | List templates. |
+| Plans | `plans:read` | List plans. |
+| Plans | `plans:write` | Mark plans as ready. |
+| Catalog | `catalog:read` | List models and voices. |
+
+<Callout kind="alert">
+
+`calls:create` is the only scope that spends money. Grant it only to integrations that need to create calls.
+
+</Callout>
+
+### Wildcard scopes
+
+A key can carry exact scopes or wildcard scopes:
+
+- `*` grants all scopes.
+- A resource wildcard, such as `contacts:*`, grants all scopes for that resource.
+- An exact scope, such as `contacts:read`, grants that scope only.
+
+Choose the narrowest scopes that cover the integration's requests.
+
+## Required scopes by endpoint
+
+Paths are relative to `https://app.talkturo.com/api/v1`.
+
+| Method | Path | Required scope |
+|---|---|---|
+| `GET` | `/assistants` | `assistants:read` |
+| `POST` | `/assistants` | `assistants:write` |
+| `GET` | `/assistants/{id}` | `assistants:read` |
+| `PATCH` | `/assistants/{id}` | `assistants:write` |
+| `GET` | `/calls` | `calls:read` |
+| `POST` | `/calls` | `calls:create` |
+| `GET` | `/calls/{id}` | `calls:read` |
+| `GET` | `/calls/{id}/recording` | `calls:read`, or a signed link |
+| `GET` | `/campaigns` | `campaigns:read` |
+| `POST` | `/campaigns` | `campaigns:write` |
+| `GET` | `/campaigns/{id}` | `campaigns:read` |
+| `PATCH` | `/campaigns/{id}` | `campaigns:write` |
+| `GET` | `/campaigns/{id}/contacts` | `campaigns:read` |
+| `POST` | `/campaigns/{id}/contacts` | `campaigns:write` |
+| `DELETE` | `/campaigns/{id}/contacts/{contact_id}` | `campaigns:write` |
+| `POST` | `/campaigns/{id}/start` | `campaigns:write` |
+| `POST` | `/campaigns/{id}/pause` | `campaigns:write` |
+| `POST` | `/campaigns/{id}/resume` | `campaigns:write` |
+| `POST` | `/campaigns/{id}/cancel` | `campaigns:write` |
+| `GET` | `/contacts` | `contacts:read` |
+| `POST` | `/contacts` | `contacts:write` |
+| `GET` | `/contacts/{id}` | `contacts:read` |
+| `PATCH` | `/contacts/{id}` | `contacts:write` |
+| `DELETE` | `/contacts/{id}` | `contacts:write` |
+| `GET` | `/groups` | `groups:read` |
+| `POST` | `/groups` | `groups:write` |
+| `GET` | `/groups/{id}/contacts` | `groups:read` |
+| `POST` | `/groups/{id}/contacts` | `groups:write` |
+| `DELETE` | `/groups/{id}/contacts` | `groups:write` |
+| `POST` | `/messages` | `messages:send` |
+| `GET` | `/messages/{id}` | `messages:read` |
+| `GET` | `/models` | `catalog:read` |
+| `GET` | `/voices` | `catalog:read` |
+| `GET` | `/plans` | `plans:read` |
+| `POST` | `/plans/{id}/ready` | `plans:write` |
+| `GET` | `/templates` | `templates:read` |
+
+## Hourly request limit
+
+The key's `permissions.rate_limit_per_hour` sets its hourly request limit. The default is 1,000 requests and the maximum is 100,000 requests.
+
+## Missing scope errors
+
+For a key that lacks `contacts:read` and a matching wildcard, this request returns `403` with the code `missing_scope`.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+The error uses the standard envelope:
+
+<ResponseField name="error.code" field-type="string">
+
+The error code, `missing_scope`.
+
+</ResponseField>
+
+<ResponseField name="error.message" field-type="string">
+
+A message describing the error.
+
+</ResponseField>
+
+<ResponseField name="error.request_id" field-type="string">
+
+The request identifier, also returned in the `X-Request-Id` header.
+
+</ResponseField>
+
+<ResponseField name="error.details" field-type="array">
+
+Error details. The default is an empty array.
+
+</ResponseField>

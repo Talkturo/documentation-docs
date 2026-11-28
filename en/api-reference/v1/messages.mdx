@@ -1,0 +1,360 @@
+---
+title: Messages
+description: Send WhatsApp messages using free text or a template and retrieve individual messages with the Talkturo REST API v1.
+---
+
+## Messages
+
+Send WhatsApp messages using free text or a template, and retrieve an individual message by ID. Sending requires `messages:send`; retrieval requires `messages:read`.
+
+The API has no message list endpoint and cannot retrieve a conversation's messages.
+
+## Send a message
+
+`POST /api/v1/messages` sends a WhatsApp message. Include an `Idempotency-Key` header with every request.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/messages" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: message-20261128-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "contact_id": "8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b",
+    "assistant_id": "3c9e7a1b-4d2f-4e8a-9b6c-5d4e3f2a1b0c",
+    "text": "Your appointment is confirmed for tomorrow at 10:00."
+  }'
+```
+
+</Request>
+
+<Response tabs="201" default-tab="1">
+
+```json
+{
+  "id": "6b1f9c2d-7a3e-4d5b-8c9a-0f1e2d3c4b5a",
+  "status": "sent",
+  "replay": false
+}
+```
+
+</Response>
+
+### Headers
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+
+A key matching `^[A-Za-z0-9:_.-]{1,100}$`.
+
+</ParamField>
+
+A replay returns the stored response with `Idempotent-Replayed: true`. Responses with a 5xx status are not stored. Idempotency records are retained for 24 hours.
+
+Keys are namespaced by API key. Reusing a key with the same body does not send the message twice; reusing it with a different body returns `409 idempotency_key_reused`.
+
+### Body parameters
+
+The request addresses a contact, not a phone number. The server selects the assistant's WhatsApp number and the contact's number. Supply exactly one of `text` or `template`; supplying both or neither returns `400 invalid_request`. Unknown fields at the top level or inside `template` or `consent` are rejected.
+
+<ParamField body="contact_id" param-type="string" required="true">
+
+UUID of the contact.
+
+</ParamField>
+
+<ParamField body="assistant_id" param-type="string | null">
+
+UUID of the assistant whose WhatsApp number sends the message. Required when the workspace has more than one active WhatsApp number.
+
+</ParamField>
+
+<ParamField body="text" param-type="string">
+
+Free text containing 1 to 4,096 characters. Free text is deliverable only within the contact's 24-hour WhatsApp window.
+
+</ParamField>
+
+<ParamField body="template" param-type="object">
+
+An approved utility template. Marketing templates cannot be sent through the API. A template does not require an open WhatsApp window.
+
+</ParamField>
+
+<ParamField body="template.name" param-type="string">
+
+Template name, containing 1 to 512 characters.
+
+</ParamField>
+
+<ParamField body="template.language" param-type="string">
+
+Template language, containing 2 to 16 characters.
+
+</ParamField>
+
+<ParamField body="template.variables" param-type="object">
+
+Template variables with string values of up to 1,024 characters each. Defaults to an empty object.
+
+</ParamField>
+
+<ParamField body="consent" param-type="object">
+
+Evidence that the contact agreed to receive messages. Consent is recorded as given through the API once per message. It does not override a withdrawal, including a STOP reply or a team block.
+
+</ParamField>
+
+<ParamField body="consent.evidence" param-type="string">
+
+Consent evidence, containing 1 to 500 characters.
+
+</ParamField>
+
+### Send responses
+
+| Status | Meaning |
+| --- | --- |
+| 201 | The message was handed to WhatsApp. The response has `status: "sent"` and `replay: false`. |
+| 200 | The same key already sent the message. The response has `status: "sent"` and `replay: true`. |
+| 202 | Another request with the key is sending the message, or the message may have gone out and its state is unknown. The response has `status: "sending"` or `"unknown"`. Do not retry under a different key. |
+| 422 | A policy refused the message. The response has `status: "refused"` and a `refusal` object. |
+| 502 | WhatsApp failed the message. The response has `status: "failed"` and a `failure` object. |
+
+<ResponseField name="id">
+
+Message ID.
+
+</ResponseField>
+
+<ResponseField name="status" field-type="string">
+
+Send status: `sent`, `sending`, `unknown`, `refused`, or `failed`.
+
+</ResponseField>
+
+<ResponseField name="replay" field-type="boolean">
+
+Whether the response is a replay.
+
+</ResponseField>
+
+<ResponseField name="refusal" field-type="object">
+
+Policy refusal details, returned for a refused message.
+
+</ResponseField>
+
+<ResponseField name="refusal.code">
+
+Refusal code.
+
+</ResponseField>
+
+<ResponseField name="refusal.reason">
+
+Reason for the refusal.
+
+</ResponseField>
+
+<ResponseField name="refusal.retry_after">
+
+Set when the gate reopens by itself.
+
+</ResponseField>
+
+<ResponseField name="refusal.needs_person" field-type="boolean">
+
+Whether a person in the business must decide.
+
+</ResponseField>
+
+<ResponseField name="failure" field-type="object">
+
+Failure details, returned when WhatsApp fails the message.
+
+</ResponseField>
+
+<ResponseField name="failure.code">
+
+Failure code.
+
+</ResponseField>
+
+<ResponseField name="failure.retryable" field-type="boolean">
+
+Whether the failure is retryable.
+
+</ResponseField>
+
+### Refusal codes
+
+A `422` refusal can contain the following codes in `refusal.code`:
+
+| Group | Codes |
+| --- | --- |
+| Input | `invalid_request`, `content_empty`, `content_too_long` |
+| Kill switches | `kill_switch_platform`, `kill_switch_workspace`, `kill_switch_ai_platform`, `ai_replies_disabled`, `reply_mode_not_auto`, `conversation_paused`, `channels_unavailable`, `opt_out_confirmation_not_bound` |
+| Recipient | `recipient_unreachable`, `recipient_blocked`, `recipient_dnc`, `number_not_active` |
+| Window and templates | `window_closed`, `template_not_found`, `template_not_approved`, `template_rejected`, `template_unavailable`, `template_category_not_allowed`, `template_purpose_mismatch`, `template_unmapped`, `template_variables_invalid` |
+| Consent | `consent_missing`, `marketing_consent_missing`, `consent_withdrawn` |
+| Hours and caps | `outside_reply_hours`, `outside_reply_hours_window_closing`, `cap_conversation_hour`, `cap_contact_day`, `cap_binding` |
+| Idempotency | `idempotency_key_reused` |
+
+### Send errors
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 404 | `contact_not_found` | The contact is not in the workspace. |
+| 422 | `contact_has_no_phone` | The contact has no phone number. |
+| 422 | `no_whatsapp_number` | The assistant or workspace has no active WhatsApp number. |
+| 422 | `assistant_required` | The workspace has more than one active WhatsApp number and the request did not select an assistant. |
+
+[Shared errors](#shared-errors) also apply.
+
+## Get a message
+
+`GET /api/v1/messages/{id}` retrieves an individual message.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/messages/6b1f9c2d-7a3e-4d5b-8c9a-0f1e2d3c4b5a" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Path parameters
+
+<ParamField path="id" required="true">
+
+Message ID.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="id">
+
+Message ID.
+
+</ResponseField>
+
+<ResponseField name="contact_id">
+
+Contact ID, or `null`.
+
+</ResponseField>
+
+<ResponseField name="status" field-type="string">
+
+One of `sending`, `sent`, `delivered`, `read`, `failed`, `refused`, or `unknown`. `sent` means WhatsApp accepted the message; `delivered` and `read` reflect WhatsApp delivery reports.
+
+</ResponseField>
+
+<ResponseField name="kind" field-type="string">
+
+Message kind: `text` or `template`.
+
+</ResponseField>
+
+<ResponseField name="template" field-type="object | null">
+
+Template details, or `null`.
+
+</ResponseField>
+
+<ResponseField name="template.name">
+
+Template name.
+
+</ResponseField>
+
+<ResponseField name="template.language">
+
+Template language.
+
+</ResponseField>
+
+<ResponseField name="created_at">
+
+Creation timestamp.
+
+</ResponseField>
+
+<ResponseField name="sent_at">
+
+Sent timestamp, or `null`.
+
+</ResponseField>
+
+<ResponseField name="refusal" field-type="object | null">
+
+Refusal details, or `null`.
+
+</ResponseField>
+
+<ResponseField name="refusal.code">
+
+Refusal code.
+
+</ResponseField>
+
+<ResponseField name="refusal.reason">
+
+Reason for the refusal.
+
+</ResponseField>
+
+<ResponseField name="refusal.retry_after">
+
+Set when the gate reopens by itself.
+
+</ResponseField>
+
+<ResponseField name="refusal.needs_person" field-type="boolean">
+
+Whether a person in the business must decide.
+
+</ResponseField>
+
+<ResponseField name="failure" field-type="object | null">
+
+Failure details, or `null`.
+
+</ResponseField>
+
+<ResponseField name="failure.code">
+
+Failure code.
+
+</ResponseField>
+
+<ResponseField name="failure.retryable" field-type="boolean">
+
+Whether the failure is retryable.
+
+</ResponseField>
+
+### Get errors
+
+A non-UUID ID or a message outside the workspace returns `404 message_not_found`. [Shared errors](#shared-errors) also apply.
+
+## Shared errors
+
+API-key requests can return the following errors:
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `idempotency_key_required` | A required idempotency key is missing or malformed. |
+| 400 | `invalid_request` | The request failed validation. |
+| 401 | `unauthorized` | The bearer key is missing or invalid. |
+| 403 | `missing_scope` | The key lacks the required scope. |
+| 409 | `idempotency_key_reused` | The idempotency key was reused. |
+| 429 | `rate_limited` | The key's hourly request limit was reached. The response includes `Retry-After`. |
+| 500 | `internal_error` | The request could not be completed. |
+
+Errors use an `error` object containing `code`, `message`, `request_id`, and `details`. For `invalid_request`, `details` contains `field` and `problem` entries.

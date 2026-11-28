@@ -1,0 +1,552 @@
+---
+title: Kontakte
+description: Listen und durchsuchen Sie Kontakte, erstellen Sie Kontakte mit Telefon-Deduplizierung und verwalten Sie sie über die Talkturo REST-API v1.
+---
+
+## Endpunkte für Kontakte
+
+Verwalten Sie Kontakte des Arbeitsbereichs über die REST-API v1. Authentifizieren Sie Anfragen mit einem API-Schlüssel im `Authorization`-Header.
+
+Das Lesen von Kontakten erfordert den Scope `contacts:read`. Das Erstellen, Aktualisieren und Löschen von Kontakten erfordert `contacts:write`.
+
+Jede `POST`-Anfrage auf dieser Seite erfordert einen `Idempotency-Key`-Header. Der Schlüssel muss dem Muster `^[A-Za-z0-9:_.-]{1,100}$` entsprechen. Eine Wiederholung gibt die gespeicherte Antwort mit `Idempotent-Replayed: true` zurück. Antworten mit `5xx`-Status werden nicht gespeichert. Schlüssel werden 24 Stunden lang aufbewahrt.
+
+## Kontakte auflisten
+
+`GET /api/v1/contacts` gibt die Kontakte des Arbeitsbereichs zurück, beginnend mit dem neuesten. Ein Kontakt, der mit einem anderen Kontakt zusammengeführt wurde, wird nicht separat aufgeführt.
+
+<Request tabs="cURL">
+
+```bash
+curl -G "https://app.talkturo.com/api/v1/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "search=Jane" \
+  --data-urlencode "limit=25"
+```
+
+</Request>
+
+<Response tabs="200">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Abfrageparameter
+
+<ParamField query="search" param-type="string">
+
+Wörtlicher Suchtext für Vorname, Nachname, E-Mail-Adresse und Telefonnummer. Der Wert darf höchstens 200 Zeichen enthalten.
+
+</ParamField>
+
+<ParamField query="phone" param-type="string">
+
+Filtert nach Telefonnummer. Leerzeichen, Klammern und Bindestriche werden vor dem Abgleich mit der gespeicherten normalisierten und der ursprünglich eingegebenen Nummer entfernt. Der Wert darf höchstens 40 Zeichen enthalten.
+
+</ParamField>
+
+<ParamField query="email" param-type="string">
+
+Filtert nach einer exakten E-Mail-Adresse mit höchstens 320 Zeichen.
+
+</ParamField>
+
+<ParamField query="group_id" param-type="string">
+
+Filtert nach der UUID einer Gruppe.
+
+</ParamField>
+
+<ParamField query="lead_status" param-type="string">
+
+Filtert nach Lead-Status mit höchstens 64 Zeichen.
+
+</ParamField>
+
+<ParamField query="do_not_call" param-type="string" enum="true,false">
+
+Filtert nach dem Wert der Anrufsperre.
+
+</ParamField>
+
+<ParamField query="has_phone" param-type="string" enum="true,false">
+
+Filtert danach, ob ein Kontakt eine Telefonnummer hat.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer">
+
+Maximale Anzahl zurückgegebener Kontakte. Der Standardwert ist `25`, der Höchstwert `100`.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Opaker Cursor, den die API ausgibt. Übergeben Sie `next_cursor` aus der vorherigen Antwort, um die nächste Seite abzurufen.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Kontakte, die den Filtern entsprechen. Jeder Kontakt enthält die unter [Kontaktobjekt](#kontaktobjekt) beschriebenen Felder.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor für die nächste Seite oder `null`, wenn keine nächste Seite existiert.
+
+</ResponseField>
+
+### Fehlercodes
+
+Ein ungültiger Filter oder ein Cursor, den die API nicht ausgegeben hat, gibt `400 invalid_request` mit Felddetails zurück. Ein Lesefehler gibt `500 internal_error` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Kontakt erstellen
+
+`POST /api/v1/contacts` erstellt einen Kontakt oder führt die übergebenen Felder mit einem bestehenden Kontakt zusammen, der anhand seiner normalisierten Telefonnummer identifiziert wird. Die Anfrage kann den Kontakt auch in eine Kampagne aufnehmen.
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: contact-create-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "first_name": "Jane",
+    "last_name": "Chen",
+    "phone": "+491701234567",
+    "email": "jane@acme.com"
+  }'
+```
+
+</Request>
+
+Ein neuer Kontakt gibt `201` mit `existing: false` zurück. Eine Zusammenführung gibt `200` mit `existing: true` zurück. Beide Antworten enthalten das Kontaktobjekt und einen `Location`-Header, der auf `/api/v1/contacts/{id}` verweist.
+
+### Body-Parameter
+
+<ParamField body="first_name" param-type="string" required="true">
+
+Vorname mit 1 bis 100 Zeichen.
+
+</ParamField>
+
+<ParamField body="last_name" param-type="string" required="true">
+
+Nachname mit 1 bis 100 Zeichen.
+
+</ParamField>
+
+<ParamField body="phone" param-type="string" required="true">
+
+Telefonnummer mit 1 bis 40 Zeichen. Geben Sie die Landesvorwahl an. Die Nummer muss sich auf E.164 normalisieren lassen.
+
+</ParamField>
+
+<ParamField body="email" param-type="string | null">
+
+E-Mail-Adresse mit höchstens 320 Zeichen.
+
+</ParamField>
+
+<ParamField body="phone_secondary" param-type="string | null">
+
+Zweite Telefonnummer mit höchstens 40 Zeichen.
+
+</ParamField>
+
+<ParamField body="job_title" param-type="string | null">
+
+Berufsbezeichnung mit höchstens 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="company_name" param-type="string | null">
+
+Unternehmensname mit höchstens 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="lead_status" param-type="string | null">
+
+Lead-Status mit höchstens 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="source" param-type="string | null">
+
+Quelle mit höchstens 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="timezone" param-type="string | null">
+
+Zeitzone mit höchstens 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="preferred_contact_method" param-type="string | null">
+
+Bevorzugte Kontaktmethode mit höchstens 32 Zeichen.
+
+</ParamField>
+
+<ParamField body="do_not_call" param-type="boolean | null">
+
+Gibt an, ob der Kontakt auf der Anrufsperrliste steht. Ein ausdrücklich übergebenes `null` wird als `false` gespeichert.
+
+</ParamField>
+
+<ParamField body="notes" param-type="string | null">
+
+Notizen mit höchstens 10.000 Zeichen.
+
+</ParamField>
+
+<ParamField body="custom_fields" param-type="object | null">
+
+Benutzerdefinierte Felder.
+
+</ParamField>
+
+<ParamField body="tags" param-type="array | null">
+
+Bis zu 50 Zeichenfolgen mit jeweils höchstens 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="group_id" param-type="string | null">
+
+UUID einer Gruppe im Arbeitsbereich. Wenn das Feld fehlt, wird die Standardgruppe des Arbeitsbereichs verwendet.
+
+</ParamField>
+
+<ParamField body="campaign_id" param-type="string | null">
+
+UUID einer Kampagne, in die der Kontakt aufgenommen werden soll.
+
+</ParamField>
+
+<ParamField body="campaign_priority" param-type="integer | null">
+
+Kampagnenpriorität von `0` bis `99`. Werte ab `100` sind reserviert und werden auf einen Wert unter `100` begrenzt.
+
+</ParamField>
+
+### Antwortfelder
+
+Die Antwort enthält die Felder unter [Kontaktobjekt](#kontaktobjekt) und die folgenden Felder:
+
+<ResponseField name="existing" field-type="boolean">
+
+Gibt an, ob die Anfrage Felder mit einem bestehenden Kontakt zusammengeführt hat.
+
+</ResponseField>
+
+<ResponseField name="campaign_enrollment">
+
+Ergebnis der Aufnahme, wenn `campaign_id` gesendet wurde.
+
+</ResponseField>
+
+<ResponseField name="campaign_enrollment.campaign_contact_id">
+
+ID des Kampagnenkontakts.
+
+</ResponseField>
+
+<ResponseField name="campaign_enrollment.status">
+
+Einer der Werte `enrolled`, `already_enrolled` oder `excluded`.
+
+</ResponseField>
+
+<ResponseField name="campaign_enrollment.excludedReason">
+
+`no_phone`, `do_not_call` oder `null`.
+
+</ResponseField>
+
+<ResponseField name="warning" field-type="string">
+
+Warnung, die zurückgegeben wird, wenn der Kontakt gespeichert, aber die Aufnahme übersprungen wurde.
+
+</ResponseField>
+
+Die Aufnahme wird übersprungen, aber der Kontakt bleibt erhalten, wenn die Kampagne außerhalb des Arbeitsbereichs liegt, ihr Status nicht `draft`, `scheduled`, `paused` oder `running` ist oder die Identitätsverifizierung des Arbeitsbereichs abgelaufen ist.
+
+### Fehlercodes
+
+Ungültige Pflichtfelder, eine Telefonnummer, die sich nicht auf E.164 normalisieren lässt, oder eine nicht verwendbare Gruppe geben `400 invalid_request` mit Felddetails zurück. Eine ungültige Gruppe wird unter dem Feld `groupId` gemeldet. Ein Schreibfehler gibt `500 internal_error` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Kontakt abrufen, aktualisieren oder löschen
+
+### Kontakt abrufen
+
+`GET /api/v1/contacts/{id}` gibt das Kontaktobjekt zurück.
+
+<Request tabs="cURL">
+
+```bash
+curl "https://app.talkturo.com/api/v1/contacts/8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+#### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Kontakts.
+
+</ParamField>
+
+#### Antwortfelder
+
+Die Antwort enthält die Felder unter [Kontaktobjekt](#kontaktobjekt).
+
+#### Fehlercodes
+
+Eine ID, die keine UUID ist, oder ein Kontakt außerhalb des Arbeitsbereichs gibt `404 not_found` mit der Nachricht `No contact with this id in this workspace.` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+### Kontakt aktualisieren
+
+`PATCH /api/v1/contacts/{id}` aktualisiert einen Kontakt und gibt das Kontaktobjekt zurück. Geben Sie mindestens ein Feld an. Unbekannte Felder werden abgelehnt.
+
+<Request tabs="cURL">
+
+```bash
+curl -X PATCH "https://app.talkturo.com/api/v1/contacts/8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "job_title": "Customer success manager",
+    "phone": "+491701234567"
+  }'
+```
+
+</Request>
+
+Beim Aktualisieren von `phone` wird die gespeicherte normalisierte Nummer neu berechnet, damit eingehende Anrufe und Nachrichten der neuen Nummer zugeordnet werden können. Eine Nummer, die sich nicht normalisieren lässt, wird wie eingegeben gespeichert.
+
+#### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Kontakts.
+
+</ParamField>
+
+#### Body-Parameter
+
+Die Aktualisierung akzeptiert `first_name`, `last_name`, `phone`, `email`, `phone_secondary`, `job_title`, `company_name`, `lead_status`, `source`, `timezone`, `preferred_contact_method`, `do_not_call`, `notes`, `custom_fields` und `tags`. Die Längen- und Wertbegrenzungen sind unter [Kontakt erstellen](#body-parameter) beschrieben. Anders als beim Erstellen darf `phone` den Wert `null` haben.
+
+<ParamField body="last_contacted_at" param-type="string | null">
+
+Zeitpunkt der letzten Kontaktaufnahme als ISO-8601-Zeitstempel.
+
+</ParamField>
+
+#### Antwortfelder
+
+Die Antwort enthält die Felder unter [Kontaktobjekt](#kontaktobjekt), wie sie auch beim Abrufen desselben Kontakts zurückgegeben werden.
+
+#### Fehlercodes
+
+Ein leerer Body, ein unbekanntes Feld oder ein ungültiger Wert gibt `400 invalid_request` zurück. Eine Telefonnummer, die bereits einem anderen Kontakt des Arbeitsbereichs zugeordnet ist, als ursprünglich eingegebene oder normalisierte Nummer, gibt `409 conflict` mit Felddetails für `phone` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+### Kontakt löschen
+
+`DELETE /api/v1/contacts/{id}` löscht einen Kontakt und gibt `204` ohne Body zurück.
+
+<Request tabs="cURL">
+
+```bash
+curl -X DELETE "https://app.talkturo.com/api/v1/contacts/8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+#### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Kontakts.
+
+</ParamField>
+
+#### Fehlercodes
+
+Ein Kontakt, der darauf wartet, von einer laufenden Kampagne angerufen zu werden, gibt `409 invalid_state` zurück. Der Fehler enthält `meta.blocked`, ein Array mit Einträgen, die `contactId`, `contactName` und `campaignName` enthalten. Ein Kontakt, der von einer abgebrochenen Kampagne zurückgelassen wurde, kann gelöscht werden.
+
+Ein unbekannter Kontakt oder ein Kontakt außerhalb des Arbeitsbereichs gibt `404 not_found` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+### Kontaktobjekt
+
+Jedes Feld ist vorhanden. Als nullable gekennzeichnete Felder enthalten `null`, wenn sie leer sind.
+
+<ResponseField name="id">
+
+ID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="first_name">
+
+Vorname; nullable.
+
+</ResponseField>
+
+<ResponseField name="last_name">
+
+Nachname; nullable.
+
+</ResponseField>
+
+<ResponseField name="name">
+
+Zusammengefügter Vor- und Nachname; nullable.
+
+</ResponseField>
+
+<ResponseField name="company_name">
+
+Unternehmensname; nullable.
+
+</ResponseField>
+
+<ResponseField name="email">
+
+E-Mail-Adresse; nullable.
+
+</ResponseField>
+
+<ResponseField name="phone">
+
+E.164-Nummer, die eine Kampagne wählt; nullable.
+
+</ResponseField>
+
+<ResponseField name="phone_raw">
+
+Telefonnummer wie eingegeben; nullable.
+
+</ResponseField>
+
+<ResponseField name="phone_secondary">
+
+Zweite Telefonnummer; nullable.
+
+</ResponseField>
+
+<ResponseField name="job_title">
+
+Berufsbezeichnung; nullable.
+
+</ResponseField>
+
+<ResponseField name="lead_status">
+
+Lead-Status; nullable.
+
+</ResponseField>
+
+<ResponseField name="source">
+
+Quelle; nullable.
+
+</ResponseField>
+
+<ResponseField name="timezone">
+
+Zeitzone; nullable.
+
+</ResponseField>
+
+<ResponseField name="preferred_contact_method">
+
+Bevorzugte Kontaktmethode; nullable.
+
+</ResponseField>
+
+<ResponseField name="do_not_call" field-type="boolean">
+
+Wert der Anrufsperre; `false`, wenn nicht gesetzt.
+
+</ResponseField>
+
+<ResponseField name="last_contacted_at">
+
+Zeitpunkt der letzten Kontaktaufnahme; nullable.
+
+</ResponseField>
+
+<ResponseField name="notes">
+
+Notizen; nullable.
+
+</ResponseField>
+
+<ResponseField name="custom_fields" field-type="object">
+
+Benutzerdefinierte Felder; `{}`, wenn leer.
+
+</ResponseField>
+
+<ResponseField name="tags" field-type="array">
+
+Tags; `[]`, wenn leer.
+
+</ResponseField>
+
+<ResponseField name="groups" field-type="array">
+
+Gruppen, die jeweils `id` und `name` enthalten.
+
+</ResponseField>
+
+<ResponseField name="created_at">
+
+Zeitpunkt der Erstellung.
+
+</ResponseField>
+
+<ResponseField name="updated_at">
+
+Zeitpunkt der Aktualisierung; nullable.
+
+</ResponseField>
+
+## Allgemeine Fehlercodes
+
+Anfragen mit API-Schlüssel können die folgenden Fehler zurückgeben:
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `400` | `idempotency_key_required` | Ein erforderlicher Idempotenzschlüssel fehlt oder ist fehlerhaft. |
+| `400` | `invalid_request` | Die Validierung der Anfrage ist fehlgeschlagen. |
+| `401` | `unauthorized` | Der Bearer-Schlüssel fehlt oder ist ungültig. |
+| `403` | `missing_scope` | Dem Schlüssel fehlt der erforderliche Scope. |
+| `409` | `idempotency_key_reused` | Der Idempotenzschlüssel wurde erneut verwendet. |
+| `429` | `rate_limited` | Das stündliche Ratenlimit des Schlüssels wurde erreicht. Die Antwort enthält `Retry-After`. |
+| `500` | `internal_error` | Die Anfrage konnte nicht abgeschlossen werden. |
+
+Fehler enthalten ein `error`-Objekt mit `code`, `message`, `request_id` und `details`. Bei `invalid_request` enthält `details` Einträge mit `field` und `problem`.

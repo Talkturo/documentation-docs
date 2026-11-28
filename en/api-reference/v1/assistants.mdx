@@ -1,0 +1,347 @@
+---
+title: Assistants
+description: List, create, retrieve, and update Talkturo assistants with the REST API v1, including filters, scopes, and writable settings.
+---
+
+## Assistant endpoints
+
+Manage assistants with API keys using the following endpoints:
+
+| Method | Path | Required scope |
+| --- | --- | --- |
+| `GET` | `/assistants` | `assistants:read` |
+| `POST` | `/assistants` | `assistants:write` |
+| `GET` | `/assistants/{id}` | `assistants:read` |
+| `PATCH` | `/assistants/{id}` | `assistants:write` |
+
+Authenticate with an `Authorization: Bearer` header containing a `tk_live_` or `tk_test_` API key. Keys may have the exact scope, `assistants:*`, or `*`.
+
+There is no DELETE endpoint for assistants in the REST API v1.
+
+### Assistant object
+
+Create, retrieve, and update requests return an assistant object. List requests return assistant objects in the `data` array.
+
+<ResponseField name="id" field-type="string">
+Assistant UUID. This field is not writable.
+</ResponseField>
+
+<ResponseField name="account_id" field-type="string">
+Account UUID. This field is not writable.
+</ResponseField>
+
+<ResponseField name="group_id" field-type="string">
+Group UUID. Set this field when creating an assistant; it is not writable through PATCH.
+</ResponseField>
+
+<ResponseField name="name" field-type="string">
+Assistant name.
+</ResponseField>
+
+<ResponseField name="type" field-type="string">
+Assistant type. On creation, the value comes from `template_id` and defaults to `custom`.
+</ResponseField>
+
+<ResponseField name="model" field-type="string">
+Assistant model.
+</ResponseField>
+
+<ResponseField name="provider" field-type="string">
+Assistant model provider.
+</ResponseField>
+
+<ResponseField name="features" field-type="array of strings">
+Assistant features.
+</ResponseField>
+
+<ResponseField name="inbound_enabled" field-type="boolean">
+Whether inbound calls are enabled.
+</ResponseField>
+
+<ResponseField name="outbound_enabled" field-type="boolean">
+Whether outbound calls are enabled.
+</ResponseField>
+
+<ResponseField name="recording_enabled" field-type="boolean | null">
+Whether recording is enabled.
+</ResponseField>
+
+<ResponseField name="webhook_url" field-type="string">
+Webhook URL. The URL must start with `https://`.
+</ResponseField>
+
+<ResponseField name="webhook_events" field-type="array of strings">
+Webhook events.
+</ResponseField>
+
+<ResponseField name="webhook_enabled" field-type="boolean">
+Whether the webhook is enabled.
+</ResponseField>
+
+<ResponseField name="webhook_secret_set" field-type="boolean">
+Whether a webhook secret is set. The secret itself is not returned.
+</ResponseField>
+
+<ResponseField name="transcriptor_options" field-type="object">
+Transcription provider and model options.
+</ResponseField>
+
+<ResponseField name="voice_options" field-type="object | null">
+Voice provider options.
+</ResponseField>
+
+<ResponseField name="realtime_options" field-type="object | null">
+Options for a full-duplex model.
+</ResponseField>
+
+<ResponseField name="voicemail_detection_config" field-type="object">
+Voicemail detection configuration.
+</ResponseField>
+
+<ResponseField name="email_summary_targets">
+Email summary targets.
+</ResponseField>
+
+<ResponseField name="email_summary_recipients" field-type="array of strings">
+Email summary recipients.
+</ResponseField>
+
+<ResponseField name="top_p" field-type="number">
+Sampling value from `0` to `1`.
+</ResponseField>
+
+<ResponseField name="reasoning_effort" field-type="string">
+Reasoning effort: `low`, `medium`, or `high`.
+</ResponseField>
+
+<ResponseField name="voicemail_action" field-type="string">
+Voicemail action: `leave_message` or `hangup`.
+</ResponseField>
+
+<ResponseField name="destination_country" field-type="string">
+Destination country.
+</ResponseField>
+
+<ResponseField name="is_realtime" field-type="boolean">
+Whether the assistant uses realtime.
+</ResponseField>
+
+<ResponseField name="realtime_voice" field-type="string">
+Realtime voice.
+</ResponseField>
+
+<ResponseField name="opening_hours">
+Opening hours configuration.
+</ResponseField>
+
+<ResponseField name="voicemail_only" field-type="boolean">
+Whether voicemail-only mode is enabled.
+</ResponseField>
+
+<ResponseField name="created_at" field-type="string">
+Creation timestamp. This field is not writable.
+</ResponseField>
+
+<ResponseField name="updated_at" field-type="string">
+Last update timestamp. This field is not writable.
+</ResponseField>
+
+## List assistants
+
+`GET /assistants` returns assistants in the workspace. It requires the `assistants:read` scope.
+
+<Request tabs="cURL">
+
+```bash
+curl --get "https://app.talkturo.com/api/v1/assistants" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "search=Sales" \
+  --data-urlencode "outbound_enabled=true" \
+  --data-urlencode "limit=25"
+```
+
+</Request>
+
+### Query parameters
+
+<ParamField query="search" param-type="string" required="false">
+Case-insensitive substring match on `name`. The maximum length is 200 characters. An empty string is ignored.
+</ParamField>
+
+<ParamField query="inbound_enabled" param-type="string" required="false" enum="true,false">
+Filter by whether inbound calls are enabled.
+</ParamField>
+
+<ParamField query="outbound_enabled" param-type="string" required="false" enum="true,false">
+Filter by whether outbound calls are enabled.
+</ParamField>
+
+<ParamField query="limit" param-type="number" required="false">
+Maximum number of assistants to return. Defaults to `25` and is capped at `100`. Non-numeric values and values below `1` use the default; fractions are rounded down.
+</ParamField>
+
+<ParamField query="cursor" param-type="string" required="false">
+Opaque cursor returned in `next_cursor` by a previous list request. An invalid cursor returns `400 invalid_request`.
+</ParamField>
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+Assistant objects, ordered by `created_at` descending and then `id` descending. Assistants without a creation timestamp appear last.
+</ResponseField>
+
+<ResponseField name="next_cursor" field-type="string | null">
+Cursor for the next page, or `null` on the last page.
+</ResponseField>
+
+## Create assistant
+
+`POST /assistants` creates an assistant and requires the `assistants:write` scope and an `Idempotency-Key` header.
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/assistants" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: create-sales-assistant-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Sales assistant",
+    "template_id": "custom"
+  }'
+```
+
+</Request>
+
+A successful request returns `201` with the assistant object and a `Location` header containing the assistant's API path. The new assistant uses model `openai/gpt-4o-mini` and provider `openai`; inbound and outbound calls start disabled.
+
+### Headers
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+A key of 1 to 100 letters, digits, or the characters `:`, `_`, `.`, and `-`. Repeating a request with the same key and body returns the stored response with `Idempotent-Replayed: true`. Keys are retained for 24 hours; responses with a `5xx` status are not stored.
+</ParamField>
+
+### Body parameters
+
+<ParamField body="name" param-type="string" required="true">
+Assistant name, from 1 to 200 characters.
+</ParamField>
+
+<ParamField body="template_id" param-type="string" required="false">
+Template identifier, up to 64 characters. The value is stored as the assistant's `type`; it defaults to `custom`.
+</ParamField>
+
+<ParamField body="group_id" param-type="string" required="false">
+UUID of a group in the workspace. The default group is used when omitted. An invalid group returns `400 invalid_request` with `groupId` in the error details.
+</ParamField>
+
+## Retrieve an assistant
+
+`GET /assistants/{id}` returns an assistant in the workspace and requires the `assistants:read` scope.
+
+<Request tabs="cURL">
+
+```bash
+curl "https://app.talkturo.com/api/v1/assistants/9d12c4d8-4cbf-4a20-b8a2-4a3fe1d94b55" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+A successful request returns `200` with the assistant object. An invalid UUID or an assistant outside the workspace returns `404 not_found`.
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+UUID of the assistant.
+</ParamField>
+
+## Update an assistant
+
+`PATCH /assistants/{id}` updates an assistant in the workspace and requires the `assistants:write` scope. A successful request returns `200` with the assistant object.
+
+<Request tabs="cURL">
+
+```bash
+curl -X PATCH "https://app.talkturo.com/api/v1/assistants/9d12c4d8-4cbf-4a20-b8a2-4a3fe1d94b55" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Outbound sales assistant",
+    "outbound_enabled": true
+  }'
+```
+
+</Request>
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+UUID of the assistant.
+</ParamField>
+
+### Body parameters
+
+Send a JSON object containing the settings to change. PATCH silently ignores fields that are not writable rather than rejecting them. If no writable settings remain, the request returns `400 invalid_request`.
+
+Fields that cannot be changed include `id`, `account_id`, `group_id`, `created_at`, and `updated_at`. Changing `system_prompt` also records a prompt version.
+
+<ParamField body="webhook_secret" param-type="string" required="false">
+Webhook secret to set. The response exposes `webhook_secret_set` instead of the secret.
+</ParamField>
+
+<ParamField body="realtime_options" param-type="object | null" required="false">
+Options for a full-duplex model. A `backend_model` value must be accepted by the model being saved.
+</ParamField>
+
+<ParamField body="transcriptor_options" param-type="object" required="false">
+Transcription options validated against the effective provider and model. For example, `keyterms` must be a list and is accepted only by providers that support it.
+</ParamField>
+
+<ParamField body="voice_options" param-type="object" required="false">
+Voice options are validated for the `fish` provider. For other providers, the value is stored as `null`.
+</ParamField>
+
+<ParamField body="webhook_url" param-type="string" required="false">
+Webhook URL. It must start with `https://`.
+</ParamField>
+
+<ParamField body="voicemail_action" param-type="string" required="false" enum="leave_message,hangup">
+Action to take when voicemail is detected.
+</ParamField>
+
+<ParamField body="reasoning_effort" param-type="string" required="false" enum="low,medium,high">
+Reasoning effort setting.
+</ParamField>
+
+<ParamField body="top_p" param-type="number" required="false">
+Sampling value from `0` to `1`.
+</ParamField>
+
+<ParamField body="max_call_duration_seconds" param-type="number | null" required="false">
+Maximum call duration, from 10 to 7200 seconds, or `null`.
+</ParamField>
+
+Option validation failures return `400 invalid_request`. Other settings are subject to database constraints; a constraint violation returns `500 internal_error`.
+
+## Errors
+
+Errors use an `error` object containing `code`, `message`, `request_id`, and `details`. For `invalid_request`, details can identify fields and their problems.
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| `400` | `invalid_request` | A query parameter, cursor, request body, or setting is invalid. |
+| `400` | `idempotency_key_required` | The POST request has a missing or malformed idempotency key. |
+| `401` | `unauthorized` | The API key is missing, invalid, expired, or disabled. |
+| `403` | `missing_scope` | The key lacks the required scope. |
+| `404` | `not_found` | The assistant ID is invalid or does not match an assistant in the workspace. |
+| `409` | `idempotency_key_reused` | The idempotency key was used with a different body. |
+| `409` | `conflict` | A request using the same idempotency key is still running. |
+| `429` | `rate_limited` | The key's hourly request limit has been reached. The response includes `Retry-After`. |
+| `500` | `internal_error` | The request could not be completed. |
+
+Responses include an `X-Request-Id` header. Requests that reach the rate limiter also receive `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset` headers. The hourly limit comes from the key's `permissions.rate_limit_per_hour`, with a default of `1000` and a maximum of `100000`.

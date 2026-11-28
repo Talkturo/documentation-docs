@@ -1,0 +1,443 @@
+---
+title: Gruppen
+description: Listen und erstellen Sie Gruppen, verwalten Sie Gruppenkontakte und prüfen Sie Anfrage- und Antwortfelder der Talkturo REST-API v1.
+---
+
+## Endpunkte für Gruppen
+
+Verwalten Sie Gruppen des Arbeitsbereichs und ihre Kontakte über die REST-API v1. Das Lesen von Gruppen und ihren Kontakten erfordert den Scope `groups:read`. Das Erstellen von Gruppen und das Ändern ihrer Mitgliedschaft erfordern `groups:write`.
+
+Die API bietet keinen Endpunkt, um eine einzelne Gruppe abzurufen, umzubenennen oder zu löschen.
+
+Jede `POST`-Anfrage auf dieser Seite erfordert einen `Idempotency-Key`-Header. Der Schlüssel muss dem Muster `^[A-Za-z0-9:_.-]{1,100}$` entsprechen. Eine Wiederholung gibt die gespeicherte Antwort mit `Idempotent-Replayed: true` zurück. Antworten mit `5xx`-Status werden nicht gespeichert. Schlüssel werden 24 Stunden lang aufbewahrt.
+
+## Gruppen auflisten
+
+`GET /api/v1/groups` gibt die Gruppen des Arbeitsbereichs zurück. Jede Gruppe enthält die Anzahl ihrer Kontakte.
+
+**Erforderlicher Scope:** `groups:read`
+
+<Request tabs="cURL">
+
+```bash
+curl -G "https://app.talkturo.com/api/v1/groups" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "search=Customers" \
+  --data-urlencode "limit=25"
+```
+
+</Request>
+
+<Response tabs="200">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Abfrageparameter
+
+<ParamField query="search" param-type="string">
+
+Suchtext, der an beliebiger Stelle im Gruppennamen abgeglichen wird. Die Suche unterscheidet nicht zwischen Groß- und Kleinschreibung. Der Wert darf höchstens 200 Zeichen enthalten. `%` und `_` werden als wörtlicher Text behandelt.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer">
+
+Maximale Anzahl zurückgegebener Gruppen. Der Standardwert ist `25`, der Höchstwert `100`.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Opaker Cursor, den die API ausgibt. Übergeben Sie `next_cursor` aus der vorherigen Antwort, um die nächste Seite abzurufen.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Gruppen, die der Suche entsprechen. Jede Gruppe enthält die unter [Gruppenobjekt](#gruppenobjekt) beschriebenen Felder einschließlich der Kontaktanzahl.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor für die nächste Seite oder `null`, wenn keine nächste Seite existiert.
+
+</ResponseField>
+
+### Fehlercodes
+
+Ein nicht lesbarer Cursor gibt `400 invalid_request` mit Felddetails für `cursor` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Gruppe erstellen
+
+`POST /api/v1/groups` erstellt eine Gruppe ohne Kontakte.
+
+**Erforderlicher Scope:** `groups:write`
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/groups" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: group-create-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Customers"
+  }'
+```
+
+</Request>
+
+<Response tabs="201">
+
+```json
+{
+  "id": "2b6d1c3a-5e7f-4a8b-9c0d-1e2f3a4b5c6d",
+  "name": "Customers",
+  "is_default": false,
+  "contacts": 0,
+  "created_at": "2026-01-15T10:30:00.000Z"
+}
+```
+
+</Response>
+
+Die Antwort enthält das [Gruppenobjekt](#gruppenobjekt) und einen `Location`-Header, der auf `/api/v1/groups/{id}` verweist.
+
+### Body-Parameter
+
+<ParamField body="name" param-type="string" required="true">
+
+Gruppenname mit 1 bis 200 Zeichen.
+
+</ParamField>
+
+### Fehlercodes
+
+Ein fehlender oder leerer Name gibt `400 invalid_request` zurück. Ein Name, der bereits von einer anderen Gruppe im Arbeitsbereich verwendet wird, gibt `409 conflict` mit Felddetails für `name` und einer Nachricht zurück, die die Gruppe nennt. Ein Schreibfehler gibt `500 internal_error` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Gruppenkontakte auflisten
+
+`GET /api/v1/groups/{id}/contacts` gibt die Kontakte einer Gruppe im Arbeitsbereich zurück. Kontakte, die mit einem anderen Kontakt zusammengeführt wurden, werden nicht aufgeführt.
+
+**Erforderlicher Scope:** `groups:read`
+
+<Request tabs="cURL">
+
+```bash
+curl -G "https://app.talkturo.com/api/v1/groups/2b6d1c3a-5e7f-4a8b-9c0d-1e2f3a4b5c6d/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "limit=25"
+```
+
+</Request>
+
+<Response tabs="200">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Gruppe.
+
+</ParamField>
+
+### Abfrageparameter
+
+<ParamField query="limit" param-type="integer">
+
+Maximale Anzahl zurückgegebener Kontakte. Der Standardwert ist `25`, der Höchstwert `100`.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Opaker Cursor, den die API ausgibt. Übergeben Sie `next_cursor` aus der vorherigen Antwort, um die nächste Seite abzurufen.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Kontakte der Gruppe. Jeder Eintrag enthält das vollständige [Kontaktobjekt](/de/api-reference/v1/contacts#kontaktobjekt).
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor für die nächste Seite oder `null`, wenn keine nächste Seite existiert.
+
+</ResponseField>
+
+### Fehlercodes
+
+Eine ID, die keine UUID ist, oder eine Gruppe außerhalb des Arbeitsbereichs gibt `404 not_found` mit der Nachricht `No group with this id in this workspace.` zurück. Ein Lesefehler gibt `500 internal_error` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Kontakte zu einer Gruppe hinzufügen
+
+`POST /api/v1/groups/{id}/contacts` fügt Kontakte des Arbeitsbereichs zu einer Gruppe hinzu und gibt für jede gesendete ID ein Ergebnis zurück.
+
+**Erforderlicher Scope:** `groups:write`
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/groups/2b6d1c3a-5e7f-4a8b-9c0d-1e2f3a4b5c6d/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: group-contacts-add-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "contact_ids": [
+      "8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b",
+      "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+    ]
+  }'
+```
+
+</Request>
+
+<Response tabs="200">
+
+```json
+{
+  "added": 1,
+  "total": 2,
+  "results": [
+    {
+      "contact_id": "8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b",
+      "result": "added"
+    },
+    {
+      "contact_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      "result": "already_in_group"
+    }
+  ]
+}
+```
+
+</Response>
+
+Die Zielgruppe einer Kampagne wird beim Erstellen an ihre Gruppe gebunden. Wenn Sie einen Kontakt zur Gruppe einer laufenden Kampagne hinzufügen, wird er beim nächsten Durchlauf des Dialers für einen Anruf vorgemerkt.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Gruppe.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="contact_ids" param-type="array" required="true">
+
+Array mit 1 bis 1000 Kontakt-UUIDs. Doppelte IDs in der Anfrage werden zusammengefasst.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="added" field-type="number">
+
+Anzahl der zur Gruppe hinzugefügten Kontakte.
+
+</ResponseField>
+
+<ResponseField name="total" field-type="number">
+
+Anzahl der gesendeten IDs.
+
+</ResponseField>
+
+<ResponseField name="results" field-type="array">
+
+Ergebnisse in der Reihenfolge der gesendeten IDs.
+
+</ResponseField>
+
+<ResponseField name="results[].contact_id">
+
+UUID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="results[].result">
+
+`added`, `already_in_group` oder `not_found`. `not_found` bedeutet, dass die ID keinem Kontakt in diesem Arbeitsbereich zugeordnet ist.
+
+</ResponseField>
+
+### Fehlercodes
+
+Ein fehlendes oder leeres `contact_ids`-Array oder ein Array mit mehr als 1000 Einträgen gibt `400 invalid_request` zurück. Eine unbekannte Gruppe gibt `404 not_found` zurück. Ein Schreibfehler gibt `500 internal_error` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Kontakte aus einer Gruppe entfernen
+
+`DELETE /api/v1/groups/{id}/contacts` entfernt Kontakte aus einer Gruppe und gibt für jede gesendete ID ein Ergebnis zurück. Das Entfernen aus einer Gruppe löscht den Kontakt nicht. Um ihn zu löschen, verwenden Sie [Kontakt löschen](/de/api-reference/v1/contacts#kontakt-löschen).
+
+**Erforderlicher Scope:** `groups:write`
+
+<Request tabs="cURL">
+
+```bash
+curl -X DELETE "https://app.talkturo.com/api/v1/groups/2b6d1c3a-5e7f-4a8b-9c0d-1e2f3a4b5c6d/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "contact_ids": [
+      "8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b",
+      "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+    ]
+  }'
+```
+
+</Request>
+
+<Response tabs="200">
+
+```json
+{
+  "removed": 1,
+  "total": 2,
+  "results": [
+    {
+      "contact_id": "8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b",
+      "result": "removed"
+    },
+    {
+      "contact_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      "result": "not_found"
+    }
+  ]
+}
+```
+
+</Response>
+
+Die `DELETE`-Anfrage nimmt die Kontakt-IDs im Body entgegen und erfordert keinen `Idempotency-Key`-Header.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Gruppe.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="contact_ids" param-type="array" required="true">
+
+Array mit 1 bis 1000 Kontakt-UUIDs.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="removed" field-type="number">
+
+Anzahl der aus der Gruppe entfernten Kontakte.
+
+</ResponseField>
+
+<ResponseField name="total" field-type="number">
+
+Anzahl der gesendeten IDs.
+
+</ResponseField>
+
+<ResponseField name="results" field-type="array">
+
+Ergebnisse für die gesendeten IDs.
+
+</ResponseField>
+
+<ResponseField name="results[].contact_id">
+
+UUID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="results[].result">
+
+`removed` oder `not_found`. Kontakte außerhalb des Arbeitsbereichs werden als `not_found` gemeldet.
+
+</ResponseField>
+
+### Fehlercodes
+
+Ein ungültiger Body gibt `400 invalid_request` zurück. Eine unbekannte Gruppe gibt `404 not_found` zurück. Ein Schreibfehler gibt `500 internal_error` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Gruppenobjekt
+
+Jedes Feld ist vorhanden.
+
+<ResponseField name="id">
+
+ID der Gruppe.
+
+</ResponseField>
+
+<ResponseField name="name" field-type="string | null">
+
+Name der Gruppe.
+
+</ResponseField>
+
+<ResponseField name="is_default" field-type="boolean">
+
+Gibt an, ob die Gruppe die Standardgruppe des Arbeitsbereichs ist.
+
+</ResponseField>
+
+<ResponseField name="contacts" field-type="number | null">
+
+Anzahl der Kontakte in der Gruppe. Ergebnisse der Gruppenliste enthalten immer eine Anzahl. Eine neu erstellte Gruppe hat die Anzahl `0`.
+
+</ResponseField>
+
+<ResponseField name="created_at">
+
+Zeitpunkt der Erstellung.
+
+</ResponseField>
+
+## Allgemeine Fehlercodes
+
+Anfragen mit API-Schlüssel können die folgenden Fehler zurückgeben:
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `400` | `idempotency_key_required` | Ein erforderlicher Idempotenzschlüssel fehlt oder ist fehlerhaft. |
+| `400` | `invalid_request` | Die Validierung der Anfrage ist fehlgeschlagen. |
+| `401` | `unauthorized` | Der Bearer-Schlüssel fehlt oder ist ungültig. |
+| `403` | `missing_scope` | Dem Schlüssel fehlt der erforderliche Scope. |
+| `409` | `idempotency_key_reused` | Der Idempotenzschlüssel wurde erneut verwendet. |
+| `429` | `rate_limited` | Das stündliche Ratenlimit des Schlüssels wurde erreicht. Die Antwort enthält `Retry-After`. |
+| `500` | `internal_error` | Die Anfrage konnte nicht abgeschlossen werden. |
+
+Fehler enthalten ein `error`-Objekt mit `code`, `message`, `request_id` und `details`. Bei `invalid_request` enthält `details` Einträge mit `field` und `problem`.

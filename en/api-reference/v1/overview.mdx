@@ -1,0 +1,149 @@
+---
+title: REST API v1 Overview
+description: Use the Talkturo REST API v1 with workspace API keys, scoped permissions, pagination, rate limits, and standard errors.
+---
+
+## REST API v1
+
+The Talkturo REST API provides programmatic access to workspace resources at:
+
+```text
+https://app.talkturo.com/api/v1
+```
+
+Version 1 is the only public REST API version. The other pages under API Reference describe the app's internal routes, which use session authentication.
+
+## Authenticate requests
+
+Send a workspace API key in the `Authorization` header as a Bearer token. Live keys start with `tk_live_`; test keys start with `tk_test_`.
+
+```bash
+curl -i "https://app.talkturo.com/api/v1/calls?limit=25" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+This request requires the `calls:read` scope. A missing, invalid, expired, or disabled key returns `401 unauthorized`; a key without the required scope returns `403 missing_scope`.
+
+<Callout kind="info">
+
+Use API keys with `/api/v1`. A signed recording link is an exception: it can retrieve a call recording without an API key.
+
+</Callout>
+
+## Resources and scopes
+
+Keys accept an exact scope, a resource wildcard such as `contacts:*`, or `*` for all scopes. The `calls:create` scope is the only spending scope. See [Scopes and permissions](/api-reference/v1/scopes) for the complete scope list.
+
+| Resource | Path prefix | Required scopes |
+|---|---|---|
+| [Assistants](/api-reference/v1/assistants) | `/assistants` | `assistants:read`, `assistants:write` |
+| [Calls](/api-reference/v1/calls) | `/calls` | `calls:read`, `calls:create` |
+| [Campaigns](/api-reference/v1/campaigns) | `/campaigns` | `campaigns:read`, `campaigns:write` |
+| [Contacts](/api-reference/v1/contacts) | `/contacts` | `contacts:read`, `contacts:write` |
+| [Groups](/api-reference/v1/groups) | `/groups` | `groups:read`, `groups:write` |
+| [Messages](/api-reference/v1/messages) | `/messages` | `messages:read`, `messages:send` |
+| [Templates](/api-reference/v1/templates) | `/templates` | `templates:read` |
+| [Plans](/api-reference/v1/plans) | `/plans` | `plans:read`, `plans:write` |
+| [Catalog](/api-reference/v1/catalog) | `/models`, `/voices` | `catalog:read` |
+
+Paths are relative to the base URL. The required scope depends on the operation; consult the resource page for each endpoint.
+
+## Idempotency
+
+Include an `Idempotency-Key` header on POST requests. Keys must match `^[A-Za-z0-9:_.-]{1,100}$`.
+
+For the standard idempotency flow, a repeat request with the same key and body returns the stored response with `Idempotent-Replayed: true`. Reusing a key with a different body returns `409 idempotency_key_reused`. Keys are retained for 24 hours, and responses with a status of 500 or higher are not stored.
+
+The call and message creation endpoints require an idempotency key and use their own replay behavior: a replay returns status `200` with `replay: true` in the body. The plan ready endpoint accepts an idempotency key when you send one, but it does not require the header.
+
+## Pagination
+
+Standard list endpoints use keyset pagination. Pass `limit` and an opaque `cursor`; the response contains `data` and `next_cursor`. The default limit is 25 and the maximum is 100. A `null` `next_cursor` indicates the last page.
+
+<ParamField query="limit">
+
+Maximum number of results to return. Standard lists default to 25 and clamp values above 100 to 100.
+
+</ParamField>
+
+<ParamField query="cursor">
+
+Opaque cursor returned by the previous page.
+
+</ParamField>
+
+The following endpoints differ from the standard list conventions:
+
+- **`GET /calls`** uses an ISO datetime cursor. Its limit defaults to 25 and must be between 1 and 100.
+- **`GET /plans`** has no cursor or limit parameter. It returns up to 100 rows in `data`.
+- **`GET /templates`** has no cursor or limit parameter. Its response contains `connected` and `templates`.
+
+## Rate limits and request IDs
+
+The hourly limit comes from the key's `permissions.rate_limit_per_hour`. It defaults to 1,000 requests and is capped at 100,000. The rate-limit window resets at the next clock-hour boundary.
+
+Responses that reach the handler include:
+
+<ParamField header="X-RateLimit-Limit">
+
+The key's hourly request limit.
+
+</ParamField>
+
+<ParamField header="X-RateLimit-Remaining">
+
+The number of requests remaining in the current window.
+
+</ParamField>
+
+<ParamField header="X-RateLimit-Reset">
+
+The ISO timestamp of the next hour boundary.
+
+</ParamField>
+
+A `429 rate_limited` response includes `Retry-After` in seconds. Authentication and scope failures occur before rate counting and do not include rate-limit headers.
+
+Responses include `X-Request-Id`, a request identifier consisting of `req_` followed by 32 hexadecimal characters. Error responses include the same identifier in `error.request_id`.
+
+## Errors
+
+JSON errors use a standard envelope with an `error` object.
+
+<ResponseField name="error.code">
+
+Machine-readable error code.
+
+</ResponseField>
+
+<ResponseField name="error.message">
+
+Human-readable error message.
+
+</ResponseField>
+
+<ResponseField name="error.request_id">
+
+Request identifier matching the `X-Request-Id` response header.
+
+</ResponseField>
+
+<ResponseField name="error.details">
+
+Error details. For `invalid_request`, entries identify a `field` and its `problem`; otherwise, details default to an empty array.
+
+</ResponseField>
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `invalid_request` | A request parameter or body is invalid. |
+| 400 | `idempotency_key_required` | A required idempotency key is missing or malformed. |
+| 401 | `unauthorized` | The API key is missing or invalid. |
+| 403 | `missing_scope` | The key lacks the required scope. |
+| 409 | `idempotency_key_reused` | The idempotency key was reused with a different body. |
+| 409 | `conflict` | A request using the same idempotency key is still running. |
+| 429 | `rate_limited` | The key's hourly request limit has been reached. |
+| 500 | `internal_error` | The server could not complete the request. |
+
+Individual endpoints can return additional error codes.

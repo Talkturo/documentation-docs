@@ -1,0 +1,524 @@
+---
+title: Calls
+description: Place and retrieve calls, filter call history, and access recordings with the Talkturo REST API v1.
+---
+
+## Calls
+
+Place outbound calls, retrieve call details, and access recordings with the REST API v1. Requests use an API key in the `Authorization` header.
+
+Reading calls requires `calls:read`. Placing a call requires `calls:create`, a spending scope.
+
+## Place a call
+
+`POST /api/v1/calls` places a call using an assistant. Supply a destination number, a contact, or both.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/calls" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: call-outbound-20261128-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "assistant_id": "d176773e-99b1-4aac-9e2e-c97f15198a20",
+    "to_number": "+14155550123",
+    "variables": {
+      "customer_name": "Jane Chen"
+    },
+    "metadata": {
+      "source": "crm"
+    }
+  }'
+```
+
+</Request>
+
+A new call returns `201` with a [call object](#call-object). A retry with the same idempotency key and body returns the stored call with `200` and does not dial again. Reusing the key with a different body returns `409 idempotency_conflict`.
+
+### Headers
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+
+A key matching `^[A-Za-z0-9:_.-]{1,100}$`. A missing or malformed key returns `400 idempotency_key_required`.
+
+</ParamField>
+
+### Body parameters
+
+<ParamField body="assistant_id" param-type="string" required="true">
+
+UUID of the assistant used to place the call.
+
+</ParamField>
+
+<ParamField body="to_number" param-type="string">
+
+Destination number. Supply `to_number`, `contact_id`, or both. The value must contain 4 to 32 characters and, after normalization, match E.164 format.
+
+</ParamField>
+
+<ParamField body="contact_id" param-type="string">
+
+UUID of a contact in the workspace. Supply `contact_id`, `to_number`, or both.
+
+</ParamField>
+
+<ParamField body="from_number" param-type="string">
+
+Source number, containing 4 to 32 characters. The API normalizes the number before use.
+
+</ParamField>
+
+<ParamField body="variables" param-type="object">
+
+Values available in the assistant prompt as `{{call.x}}`, where `x` is a variable name. Values must be strings, numbers, or booleans. String values have a maximum length of 2,000 characters.
+
+</ParamField>
+
+<ParamField body="metadata" param-type="object">
+
+JSON values associated with the call. Metadata is returned in the call object and on webhooks.
+
+</ParamField>
+
+The combined lengths of the JSON-serialized `metadata` and `variables` objects must not exceed 8,192 characters. The request rejects unknown body fields. Validation errors return `400 invalid_request` with field details.
+
+### Errors
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `idempotency_key_required` | The idempotency key is missing or malformed. |
+| 400 | `invalid_request` | The request body failed validation. |
+| 400 | `invalid_number` | The destination number is not valid E.164 after normalization. |
+| 402 | `insufficient_credits` | The workspace has insufficient credits. |
+| 403 | `verification_required` | The workspace must complete verification. |
+| 404 | `contact_not_found` | The contact is not in the workspace. |
+| 404 | `assistant_not_found` | The assistant is missing or not in the workspace. |
+| 409 | `idempotency_conflict` | The idempotency key was used with a different body. |
+| 422 | `contact_blocked` | The contact's outreach rules block the call. |
+| 422 | `contact_deferred` | The contact's outreach rules defer the call. The response includes `until`. |
+| 422 | `contact_has_no_phone` | The contact has no phone number. |
+| 422 | `assistant_is_voicemail_only` | The assistant is a mailbox. |
+| 429 | `too_many_live_calls` | The workspace already has 10 live API calls. |
+| 502 | `dial_failed` | The dialer failed. |
+
+A dialer rejection can also return `assistant_not_ready` with a 4xx status. [Shared errors](#shared-errors) also apply.
+
+## List calls
+
+`GET /api/v1/calls` returns calls in descending `created_at` order. This endpoint requires `calls:read`.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -G "https://app.talkturo.com/api/v1/calls" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "limit=25" \
+  --data-urlencode "include=transcript"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+Queued requests without a call record do not appear in the list. Retrieve them by ID instead.
+
+### Query parameters
+
+<ParamField query="assistant_id" param-type="string">
+
+Filter by assistant UUID.
+
+</ParamField>
+
+<ParamField query="contact_id" param-type="string">
+
+Filter by contact UUID.
+
+</ParamField>
+
+<ParamField query="campaign_id" param-type="string">
+
+Filter by campaign UUID.
+
+</ParamField>
+
+<ParamField query="from" param-type="string">
+
+ISO 8601 datetime with an offset. Returns calls created at or after this time.
+
+</ParamField>
+
+<ParamField query="to" param-type="string">
+
+ISO 8601 datetime with an offset. Returns calls created before this time.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+ISO 8601 datetime with an offset. Returns calls created before this time. Pass the previous response's `next_cursor` to retrieve the next page.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer">
+
+Maximum number of calls to return. Defaults to `25`; accepted values are `1` through `100`.
+
+</ParamField>
+
+<ParamField query="include" param-type="string" enum="transcript">
+
+Set to `transcript` to include each call's transcript. Otherwise, the `transcript` field is absent.
+
+</ParamField>
+
+Unlike the opaque cursors used by other paginated lists, the calls cursor is an ISO datetime. `next_cursor` is the `created_at` timestamp of the last call on the page, or `null` on the last page.
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+
+Call objects matching the filters.
+
+</ResponseField>
+
+<ResponseField name="next_cursor" field-type="string | null">
+
+Timestamp to use as the next `cursor`, or `null` when no next page exists.
+
+</ResponseField>
+
+### Errors
+
+Invalid query values return `400 invalid_request` with field details. [Shared errors](#shared-errors) also apply.
+
+## Get a call
+
+`GET /api/v1/calls/{id}` returns a call object, including its transcript. This endpoint requires `calls:read`.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/calls/7d17c72b-3925-44fb-b640-d9e8167ac48a" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+The endpoint also returns queued or failed call requests that do not yet have a call record.
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID of the call or call request.
+
+</ParamField>
+
+### Errors
+
+A non-UUID ID or a call outside the workspace returns `404 call_not_found`. [Shared errors](#shared-errors) also apply.
+
+## Get a recording
+
+`GET /api/v1/calls/{id}/recording` returns a `302` redirect to a presigned audio URL. An API-key request requires `calls:read`.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -L "https://app.talkturo.com/api/v1/calls/7d17c72b-3925-44fb-b640-d9e8167ac48a/recording" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -o recording
+```
+
+</Request>
+
+The `Location` header contains a fresh presigned URL valid for 3,600 seconds. If both stereo and standard recordings are available, the endpoint prefers the stereo recording.
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID of the call.
+
+</ParamField>
+
+### Signed recording links
+
+A signed recording link includes `expires` and `signature` query parameters and does not require an API key. A valid link returns the same `302` redirect to a presigned audio URL.
+
+<ParamField query="expires" param-type="integer">
+
+Link expiration as a positive Unix timestamp in seconds.
+
+</ParamField>
+
+<ParamField query="signature" param-type="string">
+
+HMAC-SHA256 signature of the call ID and expiration timestamp, separated by a period. The signature is encoded as 64 hexadecimal characters.
+
+</ParamField>
+
+Webhook payloads for stored recordings can include signed links. Their validity is determined by the assistant's recording-link setting: `1h`, `24h`, or `7d`. The `api_key` setting produces a link without signature parameters that requires API-key authentication.
+
+If signature verification fails and the request has an `Authorization` header, the endpoint attempts API-key authentication instead.
+
+### Errors
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 401 | `link_expired` | The signed link has expired. |
+| 401 | `invalid_signature` | The signed link has an invalid signature or expiration. |
+| 404 | `recording_not_found` | The ID is invalid, the recording is unavailable, or the call is outside the workspace for an API-key request. |
+| 503 | `recording_unavailable` | Recording storage is unavailable or the stored address cannot be signed. |
+
+The signed-link errors above apply when the request has no `Authorization` header. [Shared errors](#shared-errors) also apply to API-key requests.
+
+## Call object
+
+Call creation, listing, and retrieval return call objects. Queued or failed requests without a call record use the same fields except that `end_cause` and `end_call_reason` are absent.
+
+<ResponseField name="id" field-type="string">
+
+Call or call request ID.
+
+</ResponseField>
+
+<ResponseField name="status" field-type="string">
+
+Call status: `ringing`, `in_progress`, `completed`, or `failed`. A request without a call record can also be `queued`.
+
+</ResponseField>
+
+<ResponseField name="assistant_id" field-type="string | null">
+
+Assistant ID.
+
+</ResponseField>
+
+<ResponseField name="contact_id" field-type="string | null">
+
+Contact ID.
+
+</ResponseField>
+
+<ResponseField name="campaign_id" field-type="string | null">
+
+Campaign ID.
+
+</ResponseField>
+
+<ResponseField name="direction" field-type="string | null">
+
+Call direction.
+
+</ResponseField>
+
+<ResponseField name="from_number" field-type="string | null">
+
+Source phone number.
+
+</ResponseField>
+
+<ResponseField name="to_number" field-type="string | null">
+
+Destination phone number.
+
+</ResponseField>
+
+<ResponseField name="created_at" field-type="string | null">
+
+Creation timestamp.
+
+</ResponseField>
+
+<ResponseField name="started_at" field-type="string | null">
+
+Start timestamp.
+
+</ResponseField>
+
+<ResponseField name="ended_at" field-type="string | null">
+
+End timestamp.
+
+</ResponseField>
+
+<ResponseField name="duration_seconds" field-type="integer | null">
+
+Rounded duration in seconds between the start and end timestamps.
+
+</ResponseField>
+
+<ResponseField name="answered_by" field-type="string | null">
+
+One of `human`, `voicemail`, or `unknown`.
+
+</ResponseField>
+
+<ResponseField name="ended_reason" field-type="string | null">
+
+Reason the call ended.
+
+</ResponseField>
+
+<ResponseField name="end_cause" field-type="string | null">
+
+One of `caller_hung_up`, `assistant_ended`, `max_duration`, `silence`, `transferred`, or `error`. Absent from requests without a call record.
+
+</ResponseField>
+
+<ResponseField name="end_call_reason" field-type="string | null">
+
+End-call reason. Absent from requests without a call record.
+
+</ResponseField>
+
+<ResponseField name="failure_reason" field-type="string | null">
+
+For a call record, `busy` or `no_answer`. For a failed request without a call record, the stored error code or `call_not_started`.
+
+</ResponseField>
+
+<ResponseField name="outcome" field-type="string | null">
+
+Call outcome. A failed request without a call record has the outcome `unreachable`.
+
+</ResponseField>
+
+<ResponseField name="summary" field-type="string | null">
+
+Call summary.
+
+</ResponseField>
+
+<ResponseField name="transcript" field-type="string | null">
+
+Call transcript. List responses include this field only when `include=transcript`; retrieval by ID always includes it.
+
+</ResponseField>
+
+<ResponseField name="recording_url" field-type="string | null">
+
+API recording address. This is a plain API link, not a signed link.
+
+</ResponseField>
+
+<ResponseField name="analysis" field-type="object | null">
+
+Call analysis.
+
+</ResponseField>
+
+<ResponseField name="analysis.sentiment" field-type="string | null">
+
+Call sentiment.
+
+</ResponseField>
+
+<ResponseField name="analysis.success" field-type="boolean | null">
+
+Whether the call was successful.
+
+</ResponseField>
+
+<ResponseField name="analysis.key_points" field-type="array">
+
+Key points identified in the call.
+
+</ResponseField>
+
+<ResponseField name="analysis.objections" field-type="array">
+
+Objections identified in the call.
+
+</ResponseField>
+
+<ResponseField name="analysis.questions_asked" field-type="array">
+
+Questions identified in the call.
+
+</ResponseField>
+
+<ResponseField name="analysis.action_items" field-type="array">
+
+Action items identified in the call.
+
+</ResponseField>
+
+<ResponseField name="callback" field-type="object | null">
+
+Callback information.
+
+</ResponseField>
+
+<ResponseField name="callback.requested" field-type="boolean">
+
+Whether a callback was requested.
+
+</ResponseField>
+
+<ResponseField name="callback.scheduled_call_id" field-type="string | null">
+
+Scheduled call ID.
+
+</ResponseField>
+
+<ResponseField name="callback.run_at" field-type="string | null">
+
+Scheduled callback timestamp.
+
+</ResponseField>
+
+<ResponseField name="callback.timezone" field-type="string | null">
+
+Callback time zone.
+
+</ResponseField>
+
+<ResponseField name="callback.when_words" field-type="string | null">
+
+Words describing when the callback should occur.
+
+</ResponseField>
+
+<ResponseField name="callback.reason" field-type="string | null">
+
+Reason for the callback.
+
+</ResponseField>
+
+<ResponseField name="metadata" field-type="object | null">
+
+Metadata supplied when placing the call. Call variables are not included.
+
+</ResponseField>
+
+A request without a call record is reported as `failed` if it remains without a call for more than 10 minutes. Its `recording_url`, `analysis`, `callback`, and `metadata` are `null`.
+
+## Shared errors
+
+API-key requests can return the following errors on any calls route:
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 401 | `unauthorized` | The bearer key is missing or invalid. |
+| 403 | `missing_scope` | The key lacks the required scope. |
+| 429 | `rate_limited` | The key's hourly request limit was reached. The response includes `Retry-After`. |
+| 500 | `internal_error` | The request could not be completed. |
+
+Errors use an `error` object containing `code`, `message`, `request_id`, and `details`. For `invalid_request`, `details` contains `field` and `problem` entries.

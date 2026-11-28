@@ -1,0 +1,342 @@
+---
+title: Catalog: Models and Voices
+description: List the models and voices available for assistant configuration, including model capabilities, voice filters, and pagination.
+---
+
+## List models
+
+Use `GET /api/v1/models` to retrieve the model catalogue for assistant configuration. The endpoint requires the `catalog:read` scope.
+
+The catalogue is static and independent of the workspace. It returns the whole catalogue in one JSON object, accepts no query parameters, and has no cursor.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/models" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Response fields
+
+<ResponseField name="llm">
+
+Language model catalogue. Its provider and model values map to an assistant's `provider` and `model` fields.
+
+</ResponseField>
+
+<ResponseField name="llm.providers" field-type="array">
+
+Language model providers.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].id">
+
+Provider ID.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].label">
+
+Provider label.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].models" field-type="array">
+
+Models offered by the provider.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].models[].id">
+
+Model ID.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].models[].label">
+
+Model label.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].models[].tools" field-type="boolean">
+
+Whether the model can call a tool. When `false`, the model can hold a conversation but cannot call a tool.
+
+</ResponseField>
+
+<ResponseField name="transcriber">
+
+Transcription catalogue. Its provider and model values map to an assistant's `transcriptor_provider` and `transcriptor_model` fields.
+
+</ResponseField>
+
+<ResponseField name="transcriber.default_provider">
+
+Default transcription provider.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers" field-type="array">
+
+Transcription providers.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers[].id">
+
+Provider ID.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers[].label">
+
+Provider label.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers[].models" field-type="array">
+
+Models offered by the provider.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers[].models[].id">
+
+Model ID.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers[].models[].label">
+
+Model label.
+
+</ResponseField>
+
+<ResponseField name="realtime">
+
+Realtime model catalogue. Its models map to an assistant's `is_realtime` and `model` configuration.
+
+</ResponseField>
+
+<ResponseField name="realtime.default_provider">
+
+Default realtime provider.
+
+</ResponseField>
+
+<ResponseField name="realtime.default_model_by_provider">
+
+Default realtime model for each provider.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers" field-type="array">
+
+Realtime providers.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].id">
+
+Provider ID.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].label">
+
+Provider label.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models" field-type="array">
+
+Models offered by the provider.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models[].id">
+
+Model ID.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models[].label">
+
+Model label.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models[].voices" field-type="array">
+
+Voices valid for the model. Their IDs are valid values for an assistant's `realtime_voice` field.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models[].voices[].id">
+
+Voice ID.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models[].voices[].label">
+
+Voice label.
+
+</ResponseField>
+
+### Errors
+
+| Status | Code | Meaning |
+|---|---|---|
+| 401 | `unauthorized` | The API key is missing or invalid. |
+| 403 | `missing_scope` | The key lacks the `catalog:read` scope. |
+| 429 | `rate_limited` | The key's hourly request limit has been reached. The response includes `Retry-After`. |
+
+## List voices
+
+Use `GET /api/v1/voices` to list system voices and your workspace's own cloned voices. The endpoint requires the `catalog:read` scope and does not return cloned voices belonging to another workspace.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/voices?voice_type=system&limit=25" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+Results are ordered newest first. Pass the returned `next_cursor` as `cursor` to retrieve the next page. On the last page, `next_cursor` is `null`.
+
+### Query parameters
+
+<ParamField query="provider" param-type="string" required="false">
+
+Filter by provider. Maximum length: 64 characters.
+
+</ParamField>
+
+<ParamField query="language" param-type="string" required="false">
+
+Filter by language. Maximum length: 32 characters.
+
+</ParamField>
+
+<ParamField query="voice_type" param-type="string" required="false" enum="system,cloned">
+
+Filter by system or cloned voices.
+
+</ParamField>
+
+<ParamField query="search" param-type="string" required="false">
+
+Search voice names using a case-insensitive match. Maximum length: 200 characters.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer" required="false">
+
+Maximum number of results per page. The default is 25 and the maximum is 100. A value below 1 falls back to 25; a value above 100 is clamped to 100.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string" required="false">
+
+Opaque cursor returned as `next_cursor` by a previous request.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+
+Matching voices.
+
+</ResponseField>
+
+<ResponseField name="data[].id">
+
+Voice record ID.
+
+</ResponseField>
+
+<ResponseField name="data[].voice_id">
+
+Voice ID to use in an assistant's `voice_id` field.
+
+</ResponseField>
+
+<ResponseField name="data[].provider">
+
+Voice provider.
+
+</ResponseField>
+
+<ResponseField name="data[].name">
+
+Voice name.
+
+</ResponseField>
+
+<ResponseField name="data[].description">
+
+Voice description.
+
+</ResponseField>
+
+<ResponseField name="data[].language">
+
+Voice language.
+
+</ResponseField>
+
+<ResponseField name="data[].preview_url">
+
+Voice preview URL.
+
+</ResponseField>
+
+<ResponseField name="data[].voice_model">
+
+Voice model.
+
+</ResponseField>
+
+<ResponseField name="data[].voice_type">
+
+Voice type: `system` or `cloned`.
+
+</ResponseField>
+
+<ResponseField name="data[].own" field-type="boolean">
+
+Whether the voice belongs to the workspace.
+
+</ResponseField>
+
+<ResponseField name="data[].created_at">
+
+Voice creation time.
+
+</ResponseField>
+
+<ResponseField name="next_cursor" field-type="string or null">
+
+Cursor for the next page, or `null` on the last page.
+
+</ResponseField>
+
+### Errors
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `invalid_request` | The cursor cannot be parsed. The error details include a `cursor` field problem. |
+| 401 | `unauthorized` | The API key is missing or invalid. |
+| 403 | `missing_scope` | The key lacks the `catalog:read` scope. |
+| 429 | `rate_limited` | The key's hourly request limit has been reached. The response includes `Retry-After`. |
+| 500 | `internal_error` | The voices could not be read. |

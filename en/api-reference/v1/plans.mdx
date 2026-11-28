@@ -1,0 +1,191 @@
+---
+title: Plans
+description: List planned contact outreach and signal when a waiting plan is ready so the assistant can schedule a message to the contact.
+---
+
+## List plans
+
+Use `GET /api/v1/plans` to list what the assistant has planned or is waiting for on your workspace's contacts. The endpoint requires the `plans:read` scope.
+
+Without a `status` filter, the endpoint returns open plans with status `scheduled`, `waiting`, or `reopener_sent`. Results are ordered by creation time, newest first, and capped at 100. The endpoint does not accept a limit or cursor.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/plans?status=waiting" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "data": [
+    {
+      "id": "9a87b041-3c91-4fc1-971b-40a8b9518f3a",
+      "contact_id": "b5811a8e-6e2c-40b3-8b28-df4e551c9a74",
+      "kind": "waiting",
+      "about": "Follow up when the order is ready",
+      "status": "waiting",
+      "due_at": null,
+      "created_at": "2026-11-24T10:30:00.000Z"
+    }
+  ]
+}
+```
+
+</Response>
+
+### Query parameters
+
+<ParamField query="status" param-type="string" required="false" enum="scheduled,waiting,reopener_sent,sending,sent,cancelled,expired,blocked">
+
+Filter plans by one status. When omitted, the endpoint returns plans with status `scheduled`, `waiting`, or `reopener_sent`.
+
+</ParamField>
+
+<ParamField query="contact_id" param-type="string" required="false">
+
+Filter plans by contact UUID.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+
+Matching plans, ordered by `created_at` from newest to oldest.
+
+</ResponseField>
+
+<ResponseField name="data[].id" field-type="string">
+
+Plan UUID.
+
+</ResponseField>
+
+<ResponseField name="data[].contact_id" field-type="string">
+
+UUID of the contact associated with the plan.
+
+</ResponseField>
+
+<ResponseField name="data[].kind" field-type="string">
+
+Plan kind: `message`, `nudge`, `reminder`, or `waiting`. A `waiting` plan can be signaled through the ready endpoint.
+
+</ResponseField>
+
+<ResponseField name="data[].about" field-type="string">
+
+What the plan is about.
+
+</ResponseField>
+
+<ResponseField name="data[].status" field-type="string">
+
+Plan status: `scheduled`, `waiting`, `reopener_sent`, `sending`, `sent`, `cancelled`, `expired`, or `blocked`.
+
+</ResponseField>
+
+<ResponseField name="data[].due_at" field-type="string or null">
+
+When the plan is due. The value can be `null` while the plan is waiting.
+
+</ResponseField>
+
+<ResponseField name="data[].created_at" field-type="string">
+
+When the plan was created.
+
+</ResponseField>
+
+### Errors
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `invalid_status` | The `status` value is not one of the supported statuses. |
+| 400 | `invalid_contact_id` | The `contact_id` value is not a UUID. |
+| 401 | `unauthorized` | The API key is missing or invalid. |
+| 403 | `missing_scope` | The key lacks the `plans:read` scope. |
+| 429 | `rate_limited` | The key's hourly request limit has been reached. The response includes `Retry-After`. |
+| 500 | `internal_error` | The plans could not be read. |
+
+## Mark a plan ready
+
+Use `POST /api/v1/plans/{id}/ready` to signal that what a contact was waiting for is ready. The endpoint requires the `plans:write` scope.
+
+Only a plan with status `waiting` can be marked ready. Its status changes to `scheduled`, and the assistant writes to the contact once.
+
+The `Idempotency-Key` header is optional. If you send it, a retry can receive the stored response.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/plans/9a87b041-3c91-4fc1-971b-40a8b9518f3a/ready" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Idempotency-Key: plan-ready-9a87b041" \
+  -d '{"note":"The order is ready for pickup."}'
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "id": "9a87b041-3c91-4fc1-971b-40a8b9518f3a",
+  "status": "scheduled"
+}
+```
+
+</Response>
+
+### Path parameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID of the plan to mark ready.
+
+</ParamField>
+
+### Request body
+
+The JSON body is optional. If supplied, it may contain only `note`.
+
+<ParamField body="note" param-type="string" required="false">
+
+Reason for writing to the contact, read by the assistant. The value is trimmed and must be at most 300 characters. An empty note is treated as no note.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="id" field-type="string">
+
+UUID of the plan.
+
+</ResponseField>
+
+<ResponseField name="status" field-type="string">
+
+The plan's new status, `scheduled`.
+
+</ResponseField>
+
+### Errors
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `invalid_body` | The body contains a field other than `note`, or `note` is not a string of at most 300 characters. |
+| 401 | `unauthorized` | The API key is missing or invalid. |
+| 403 | `missing_scope` | The key lacks the `plans:write` scope. |
+| 404 | `plan_not_found` | The plan is not in the workspace, or `id` is not a UUID. |
+| 409 | `not_waiting` | The plan is not waiting, for example because it was already marked ready. |
+| 429 | `rate_limited` | The key's hourly request limit has been reached. The response includes `Retry-After`. |
+| 500 | `internal_error` | The plan could not be marked ready. |

@@ -1,0 +1,531 @@
+---
+title: Anrufe
+description: Starten Sie Anrufe, filtern Sie den Anrufverlauf und rufen Sie Anrufdetails und Aufzeichnungen über die Talkturo REST-API v1 ab.
+---
+
+## Endpunkte für Anrufe
+
+Starten Sie ausgehende Anrufe und rufen Sie Anrufdetails und Aufzeichnungen über die REST-API v1 ab.
+
+| Methode | Pfad | Erforderlicher Scope |
+| --- | --- | --- |
+| `POST` | `/calls` | `calls:create` |
+| `GET` | `/calls` | `calls:read` |
+| `GET` | `/calls/{id}` | `calls:read` |
+| `GET` | `/calls/{id}/recording` | `calls:read` für Anfragen mit API-Schlüssel |
+
+Authentifizieren Sie Anfragen mit einem `Authorization: Bearer`-Header, der einen API-Schlüssel mit dem Präfix `tk_live_` oder `tk_test_` enthält. Der Scope `calls:create` erlaubt das Auslösen kostenpflichtiger Anrufe. Signierte Links zu Aufzeichnungen benötigen keinen API-Schlüssel.
+
+## Anruf starten
+
+`POST /api/v1/calls` startet einen Anruf mit einem Assistenten. Geben Sie eine Zielnummer, einen Kontakt oder beides an.
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/calls" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: call-outbound-20261128-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "assistant_id": "d176773e-99b1-4aac-9e2e-c97f15198a20",
+    "to_number": "+14155550123",
+    "variables": {
+      "customer_name": "Jane Chen"
+    },
+    "metadata": {
+      "source": "crm"
+    }
+  }'
+```
+
+</Request>
+
+Ein neuer Anruf gibt `201` mit einem [Anrufobjekt](#anrufobjekt) zurück. Eine Wiederholung mit demselben Idempotenzschlüssel und Body gibt den gespeicherten Anruf mit `200` zurück, ohne erneut anzurufen. Die Wiederverwendung des Schlüssels mit einem anderen Body gibt `409 idempotency_conflict` zurück.
+
+### Header
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+
+Ein Schlüssel, der dem Muster `^[A-Za-z0-9:_.-]{1,100}$` entspricht. Ein fehlender oder fehlerhafter Schlüssel gibt `400 idempotency_key_required` zurück.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="assistant_id" param-type="string" required="true">
+
+UUID des Assistenten, der den Anruf startet.
+
+</ParamField>
+
+<ParamField body="to_number" param-type="string">
+
+Zielnummer. Geben Sie `to_number`, `contact_id` oder beides an. Der Wert muss 4 bis 32 Zeichen enthalten und nach der Normalisierung dem E.164-Format entsprechen.
+
+</ParamField>
+
+<ParamField body="contact_id" param-type="string">
+
+UUID eines Kontakts im Arbeitsbereich. Geben Sie `contact_id`, `to_number` oder beides an.
+
+</ParamField>
+
+<ParamField body="from_number" param-type="string">
+
+Ausgangsnummer mit 4 bis 32 Zeichen. Die API normalisiert die Nummer vor der Verwendung.
+
+</ParamField>
+
+<ParamField body="variables" param-type="object">
+
+Werte, die im Prompt des Assistenten als `{{call.x}}` verfügbar sind, wobei `x` für den Variablennamen steht. Die Werte müssen Zeichenfolgen, Zahlen oder boolesche Werte sein. Zeichenfolgen dürfen höchstens 2.000 Zeichen enthalten.
+
+</ParamField>
+
+<ParamField body="metadata" param-type="object">
+
+JSON-Werte, die dem Anruf zugeordnet werden. Die Metadaten werden im Anrufobjekt und in Webhooks zurückgegeben.
+
+</ParamField>
+
+Die Gesamtlänge der JSON-serialisierten Objekte `metadata` und `variables` darf 8.192 Zeichen nicht überschreiten. Die Anfrage lehnt unbekannte Body-Felder ab. Validierungsfehler geben `400 invalid_request` mit Felddetails zurück.
+
+### Fehlercodes
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `400` | `idempotency_key_required` | Der Idempotenzschlüssel fehlt oder ist fehlerhaft. |
+| `400` | `invalid_request` | Der Anfrage-Body ist ungültig. |
+| `400` | `invalid_number` | Die Zielnummer entspricht nach der Normalisierung nicht dem E.164-Format. |
+| `402` | `insufficient_credits` | Der Arbeitsbereich verfügt über zu wenig Guthaben. |
+| `403` | `verification_required` | Der Arbeitsbereich muss die Verifizierung abschließen. |
+| `404` | `contact_not_found` | Der Kontakt gehört nicht zum Arbeitsbereich. |
+| `404` | `assistant_not_found` | Der Assistent fehlt oder gehört nicht zum Arbeitsbereich. |
+| `409` | `idempotency_conflict` | Der Idempotenzschlüssel wurde mit einem anderen Body verwendet. |
+| `422` | `contact_blocked` | Die Kontaktregeln blockieren den Anruf. |
+| `422` | `contact_deferred` | Die Kontaktregeln verschieben den Anruf. Die Antwort enthält `until`. |
+| `422` | `contact_has_no_phone` | Der Kontakt hat keine Telefonnummer. |
+| `422` | `assistant_is_voicemail_only` | Der Assistent ist eine Mailbox. |
+| `429` | `too_many_live_calls` | Im Arbeitsbereich laufen bereits 10 API-Anrufe. |
+| `502` | `dial_failed` | Der Anruf konnte nicht aufgebaut werden. |
+
+Eine Ablehnung beim Anrufaufbau kann auch `assistant_not_ready` mit einem `4xx`-Status zurückgeben. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Anrufe auflisten
+
+`GET /api/v1/calls` gibt Anrufe absteigend nach `created_at` sortiert zurück. Der Endpunkt erfordert den Scope `calls:read`.
+
+<Request tabs="cURL">
+
+```bash
+curl -G "https://app.talkturo.com/api/v1/calls" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "limit=25" \
+  --data-urlencode "include=transcript"
+```
+
+</Request>
+
+<Response tabs="200">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+Anfragen in der Warteschlange, für die noch kein Anrufdatensatz existiert, erscheinen nicht in der Liste. Rufen Sie diese stattdessen über ihre ID ab.
+
+### Abfrageparameter
+
+<ParamField query="assistant_id" param-type="string">
+
+Filtert nach der UUID des Assistenten.
+
+</ParamField>
+
+<ParamField query="contact_id" param-type="string">
+
+Filtert nach der UUID des Kontakts.
+
+</ParamField>
+
+<ParamField query="campaign_id" param-type="string">
+
+Filtert nach der UUID der Kampagne.
+
+</ParamField>
+
+<ParamField query="from" param-type="string">
+
+ISO-8601-Zeitstempel mit Zeitzonenoffset. Gibt Anrufe zurück, die zu diesem Zeitpunkt oder später erstellt wurden.
+
+</ParamField>
+
+<ParamField query="to" param-type="string">
+
+ISO-8601-Zeitstempel mit Zeitzonenoffset. Gibt Anrufe zurück, die vor diesem Zeitpunkt erstellt wurden.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+ISO-8601-Zeitstempel mit Zeitzonenoffset. Gibt Anrufe zurück, die vor diesem Zeitpunkt erstellt wurden. Übergeben Sie `next_cursor` aus der vorherigen Antwort, um die nächste Seite abzurufen.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer">
+
+Maximale Anzahl zurückgegebener Anrufe. Der Standardwert ist `25`; zulässig sind Werte von `1` bis `100`.
+
+</ParamField>
+
+<ParamField query="include" param-type="string" enum="transcript">
+
+Setzen Sie den Wert auf `transcript`, um das Transkript jedes Anrufs einzuschließen. Andernfalls fehlt das Feld `transcript`.
+
+</ParamField>
+
+Anders als die opaken Cursor anderer paginierter Listen ist der Cursor für Anrufe ein ISO-Zeitstempel. `next_cursor` enthält den Zeitstempel `created_at` des letzten Anrufs auf der Seite oder `null` auf der letzten Seite.
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Anrufobjekte, die den Filtern entsprechen.
+
+</ResponseField>
+
+<ResponseField name="next_cursor" field-type="string | null">
+
+Zeitstempel für den nächsten `cursor` oder `null`, wenn keine nächste Seite existiert.
+
+</ResponseField>
+
+### Fehlercodes
+
+Ungültige Abfragewerte geben `400 invalid_request` mit Felddetails zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Anruf abrufen
+
+`GET /api/v1/calls/{id}` gibt ein Anrufobjekt einschließlich Transkript zurück. Der Endpunkt erfordert den Scope `calls:read`.
+
+<Request tabs="cURL">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/calls/7d17c72b-3925-44fb-b640-d9e8167ac48a" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+Der Endpunkt gibt auch Anrufanfragen in der Warteschlange oder fehlgeschlagene Anrufanfragen zurück, für die noch kein Anrufdatensatz existiert.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Anrufs oder der Anrufanfrage.
+
+</ParamField>
+
+### Fehlercodes
+
+Eine ID, die keine UUID ist, oder ein Anruf außerhalb des Arbeitsbereichs gibt `404 call_not_found` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Aufzeichnung abrufen
+
+`GET /api/v1/calls/{id}/recording` gibt eine `302`-Weiterleitung zu einer vorsignierten Audio-URL zurück. Eine Anfrage mit API-Schlüssel erfordert den Scope `calls:read`.
+
+<Request tabs="cURL">
+
+```bash
+curl -L "https://app.talkturo.com/api/v1/calls/7d17c72b-3925-44fb-b640-d9e8167ac48a/recording" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -o recording
+```
+
+</Request>
+
+Der Header `Location` enthält eine neu vorsignierte URL, die 3.600 Sekunden lang gültig ist. Wenn sowohl eine Stereo- als auch eine Standardaufzeichnung verfügbar ist, bevorzugt der Endpunkt die Stereoaufzeichnung.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Anrufs.
+
+</ParamField>
+
+### Signierte Links zu Aufzeichnungen
+
+Ein signierter Link zu einer Aufzeichnung enthält die Abfrageparameter `expires` und `signature` und benötigt keinen API-Schlüssel. Ein gültiger Link gibt dieselbe `302`-Weiterleitung zu einer vorsignierten Audio-URL zurück.
+
+<ParamField query="expires" param-type="integer">
+
+Ablaufzeit des Links als positiver Unix-Zeitstempel in Sekunden.
+
+</ParamField>
+
+<ParamField query="signature" param-type="string">
+
+HMAC-SHA256-Signatur der durch einen Punkt getrennten Anruf-ID und Ablaufzeit. Die Signatur ist als 64 Hexadezimalzeichen kodiert.
+
+</ParamField>
+
+Webhook-Payloads für gespeicherte Aufzeichnungen können signierte Links enthalten. Ihre Gültigkeit richtet sich nach der Einstellung des Assistenten für Aufzeichnungslinks: `1h`, `24h` oder `7d`. Die Einstellung `api_key` erzeugt einen Link ohne Signaturparameter, der eine Authentifizierung mit API-Schlüssel erfordert.
+
+Wenn die Signaturprüfung fehlschlägt und die Anfrage einen `Authorization`-Header enthält, versucht der Endpunkt stattdessen die Authentifizierung mit API-Schlüssel.
+
+### Fehlercodes
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `401` | `link_expired` | Der signierte Link ist abgelaufen. |
+| `401` | `invalid_signature` | Die Signatur oder Ablaufzeit des Links ist ungültig. |
+| `404` | `recording_not_found` | Die ID ist ungültig, die Aufzeichnung ist nicht verfügbar oder der Anruf liegt bei einer Anfrage mit API-Schlüssel außerhalb des Arbeitsbereichs. |
+| `503` | `recording_unavailable` | Der Speicher für Aufzeichnungen ist nicht verfügbar oder die gespeicherte Adresse kann nicht signiert werden. |
+
+Die Fehler für signierte Links gelten, wenn die Anfrage keinen `Authorization`-Header enthält. Für Anfragen mit API-Schlüssel gelten auch die [allgemeinen Fehlercodes](#allgemeine-fehlercodes).
+
+## Anrufobjekt
+
+Das Starten, Auflisten und Abrufen von Anrufen gibt Anrufobjekte zurück. Anfragen in der Warteschlange oder fehlgeschlagene Anfragen ohne Anrufdatensatz verwenden dieselben Felder, ausgenommen `end_cause` und `end_call_reason`.
+
+<ResponseField name="id" field-type="string">
+
+ID des Anrufs oder der Anrufanfrage.
+
+</ResponseField>
+
+<ResponseField name="status" field-type="string">
+
+Anrufstatus: `ringing`, `in_progress`, `completed` oder `failed`. Eine Anfrage ohne Anrufdatensatz kann auch den Status `queued` haben.
+
+</ResponseField>
+
+<ResponseField name="assistant_id" field-type="string | null">
+
+ID des Assistenten.
+
+</ResponseField>
+
+<ResponseField name="contact_id" field-type="string | null">
+
+ID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="campaign_id" field-type="string | null">
+
+ID der Kampagne.
+
+</ResponseField>
+
+<ResponseField name="direction" field-type="string | null">
+
+Anrufrichtung.
+
+</ResponseField>
+
+<ResponseField name="from_number" field-type="string | null">
+
+Ausgangsnummer.
+
+</ResponseField>
+
+<ResponseField name="to_number" field-type="string | null">
+
+Zielnummer.
+
+</ResponseField>
+
+<ResponseField name="created_at" field-type="string | null">
+
+Zeitstempel der Erstellung.
+
+</ResponseField>
+
+<ResponseField name="started_at" field-type="string | null">
+
+Zeitstempel des Anrufbeginns.
+
+</ResponseField>
+
+<ResponseField name="ended_at" field-type="string | null">
+
+Zeitstempel des Anrufendes.
+
+</ResponseField>
+
+<ResponseField name="duration_seconds" field-type="integer | null">
+
+Gerundete Dauer in Sekunden zwischen Beginn und Ende.
+
+</ResponseField>
+
+<ResponseField name="answered_by" field-type="string | null">
+
+Einer der Werte `human`, `voicemail` oder `unknown`.
+
+</ResponseField>
+
+<ResponseField name="ended_reason" field-type="string | null">
+
+Grund für das Ende des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="end_cause" field-type="string | null">
+
+Einer der Werte `caller_hung_up`, `assistant_ended`, `max_duration`, `silence`, `transferred` oder `error`. Das Feld fehlt bei Anfragen ohne Anrufdatensatz.
+
+</ResponseField>
+
+<ResponseField name="end_call_reason" field-type="string | null">
+
+Grund für die Beendigung des Anrufs. Das Feld fehlt bei Anfragen ohne Anrufdatensatz.
+
+</ResponseField>
+
+<ResponseField name="failure_reason" field-type="string | null">
+
+Bei einem Anrufdatensatz `busy` oder `no_answer`. Bei einer fehlgeschlagenen Anfrage ohne Anrufdatensatz der gespeicherte Fehlercode oder `call_not_started`.
+
+</ResponseField>
+
+<ResponseField name="outcome" field-type="string | null">
+
+Ergebnis des Anrufs. Eine fehlgeschlagene Anfrage ohne Anrufdatensatz hat das Ergebnis `unreachable`.
+
+</ResponseField>
+
+<ResponseField name="summary" field-type="string | null">
+
+Zusammenfassung des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="transcript" field-type="string | null">
+
+Transkript des Anrufs. Listenantworten enthalten das Feld nur bei `include=transcript`; der Abruf über die ID enthält es immer.
+
+</ResponseField>
+
+<ResponseField name="recording_url" field-type="string | null">
+
+API-Adresse der Aufzeichnung. Dies ist ein einfacher API-Link, kein signierter Link.
+
+</ResponseField>
+
+<ResponseField name="analysis" field-type="object | null">
+
+Analyse des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="analysis.sentiment" field-type="string | null">
+
+Stimmung des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="analysis.success" field-type="boolean | null">
+
+Gibt an, ob der Anruf erfolgreich war.
+
+</ResponseField>
+
+<ResponseField name="analysis.key_points" field-type="array">
+
+Im Anruf erkannte Kernpunkte.
+
+</ResponseField>
+
+<ResponseField name="analysis.objections" field-type="array">
+
+Im Anruf erkannte Einwände.
+
+</ResponseField>
+
+<ResponseField name="analysis.questions_asked" field-type="array">
+
+Im Anruf erkannte Fragen.
+
+</ResponseField>
+
+<ResponseField name="analysis.action_items" field-type="array">
+
+Im Anruf erkannte Aufgaben.
+
+</ResponseField>
+
+<ResponseField name="callback" field-type="object | null">
+
+Informationen zum Rückruf.
+
+</ResponseField>
+
+<ResponseField name="callback.requested" field-type="boolean">
+
+Gibt an, ob ein Rückruf angefordert wurde.
+
+</ResponseField>
+
+<ResponseField name="callback.scheduled_call_id" field-type="string | null">
+
+ID des geplanten Anrufs.
+
+</ResponseField>
+
+<ResponseField name="callback.run_at" field-type="string | null">
+
+Zeitstempel des geplanten Rückrufs.
+
+</ResponseField>
+
+<ResponseField name="callback.timezone" field-type="string | null">
+
+Zeitzone des Rückrufs.
+
+</ResponseField>
+
+<ResponseField name="callback.when_words" field-type="string | null">
+
+Wortlaut, der den gewünschten Zeitpunkt des Rückrufs beschreibt.
+
+</ResponseField>
+
+<ResponseField name="callback.reason" field-type="string | null">
+
+Grund für den Rückruf.
+
+</ResponseField>
+
+<ResponseField name="metadata" field-type="object | null">
+
+Beim Starten des Anrufs übergebene Metadaten. Anrufvariablen sind nicht enthalten.
+
+</ResponseField>
+
+Eine Anfrage ohne Anrufdatensatz wird als `failed` gemeldet, wenn sie länger als 10 Minuten ohne Anruf bleibt. Ihre Felder `recording_url`, `analysis`, `callback` und `metadata` sind `null`.
+
+## Allgemeine Fehlercodes
+
+Anfragen mit API-Schlüssel können auf allen Anrufendpunkten die folgenden Fehler zurückgeben:
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `401` | `unauthorized` | Der Bearer-Schlüssel fehlt oder ist ungültig. |
+| `403` | `missing_scope` | Dem Schlüssel fehlt der erforderliche Scope. |
+| `429` | `rate_limited` | Das stündliche Ratenlimit des Schlüssels wurde erreicht. Die Antwort enthält `Retry-After`. |
+| `500` | `internal_error` | Die Anfrage konnte nicht abgeschlossen werden. |
+
+Fehler enthalten ein `error`-Objekt mit `code`, `message`, `request_id` und `details`. Bei `invalid_request` enthält `details` Einträge mit `field` und `problem`.

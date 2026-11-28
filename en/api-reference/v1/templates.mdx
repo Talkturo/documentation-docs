@@ -1,0 +1,119 @@
+---
+title: Templates
+description: List the WhatsApp utility templates available to your workspace, including their input variables and values filled by Talkturo.
+---
+
+## List templates
+
+Use `GET /api/v1/templates` to list the WhatsApp templates available to your workspace for sending. Query this endpoint before [sending a template message](/api-reference/v1/messages).
+
+The endpoint returns approved, sendable utility templates and excludes templates that contain a secret variable. It requires a workspace API key with the `templates:read` scope.
+
+The full list is returned at once. This endpoint does not accept a limit or cursor, and it does not require an `Idempotency-Key` header.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/templates?language=en" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "connected": false,
+  "templates": []
+}
+```
+
+</Response>
+
+### Query parameters
+
+<ParamField query="language" param-type="string" required="false" enum="en,de">
+
+Filter templates by English or German. Any other value returns `400 invalid_request`.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="connected" field-type="boolean" required="true">
+
+Whether the workspace has a WhatsApp account that is not disconnected. When `false`, `templates` is empty.
+
+</ResponseField>
+
+<ResponseField name="templates" field-type="array" required="true">
+
+The workspace's matching templates, ordered by name and then language.
+
+</ResponseField>
+
+<ResponseField name="templates[].name" field-type="string" required="true">
+
+Template name.
+
+</ResponseField>
+
+<ResponseField name="templates[].language" field-type="string" required="true">
+
+Exact template language code, such as `en_US` or `de`.
+
+</ResponseField>
+
+<ResponseField name="templates[].category" field-type="string" required="true">
+
+Template category. Returned templates have the category `UTILITY`.
+
+</ResponseField>
+
+<ResponseField name="templates[].body" field-type="string" required="true">
+
+Template body text.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables" field-type="array" required="true">
+
+Variables that the caller supplies when sending the template.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables[].key" field-type="string" required="true">
+
+Name of the input variable.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables[].example" field-type="string" required="true">
+
+Example value for the variable.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables[].max_length" field-type="integer" required="true">
+
+Maximum length of the variable value.
+
+</ResponseField>
+
+<ResponseField name="templates[].filled_by_talkturo" field-type="array" required="true">
+
+Keys for variables filled by Talkturo, such as the contact's first name or the workspace name.
+
+</ResponseField>
+
+### Errors
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `invalid_request` | The `language` value is not `en` or `de`. |
+| 401 | `unauthorized` | The API key is missing or invalid. |
+| 403 | `missing_scope` | The key lacks the `templates:read` scope. |
+| 429 | `rate_limited` | The key's hourly request limit has been reached. The response includes `Retry-After`. |
+| 500 | `internal_error` | The templates could not be read. |

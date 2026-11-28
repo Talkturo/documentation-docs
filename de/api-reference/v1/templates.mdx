@@ -1,0 +1,121 @@
+---
+title: Vorlagen
+description: Rufen Sie die WhatsApp-Vorlagen Ihres Arbeitsbereichs mit ihren Eingabevariablen und den von Talkturo ausgefüllten Werten über die REST-API v1 ab.
+---
+
+## Vorlagen auflisten
+
+`GET /api/v1/templates` listet die WhatsApp-Vorlagen auf, die Ihr Arbeitsbereich zum Senden verwenden kann. Rufen Sie diesen Endpunkt vor dem [Senden einer Nachricht mit Vorlage](/de/api-reference/v1/messages) ab.
+
+Der Endpunkt gibt genehmigte, versendbare Utility-Vorlagen zurück. Vorlagen mit einer geheimen Variable sind ausgeschlossen.
+
+**Erforderlicher Scope:** `templates:read`
+
+Die vollständige Liste wird auf einmal zurückgegeben. Der Endpunkt akzeptiert weder ein Limit noch einen Cursor und erfordert keinen `Idempotency-Key`-Header.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/templates?language=en" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "connected": false,
+  "templates": []
+}
+```
+
+</Response>
+
+### Abfrageparameter
+
+<ParamField query="language" param-type="string" required="false" enum="en,de">
+
+Filtert Vorlagen nach Englisch oder Deutsch. Jeder andere Wert gibt `400 invalid_request` zurück.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="connected" field-type="boolean" required="true">
+
+Gibt an, ob der Arbeitsbereich ein WhatsApp-Konto hat, dessen Verbindung nicht getrennt ist. Bei `false` ist `templates` leer.
+
+</ResponseField>
+
+<ResponseField name="templates" field-type="array" required="true">
+
+Die passenden Vorlagen des Arbeitsbereichs, sortiert nach Name und anschließend nach Sprache.
+
+</ResponseField>
+
+<ResponseField name="templates[].name" field-type="string" required="true">
+
+Name der Vorlage.
+
+</ResponseField>
+
+<ResponseField name="templates[].language" field-type="string" required="true">
+
+Genauer Sprachcode der Vorlage, zum Beispiel `en_US` oder `de`.
+
+</ResponseField>
+
+<ResponseField name="templates[].category" field-type="string" required="true">
+
+Kategorie der Vorlage. Zurückgegebene Vorlagen haben die Kategorie `UTILITY`.
+
+</ResponseField>
+
+<ResponseField name="templates[].body" field-type="string" required="true">
+
+Text der Vorlage.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables" field-type="array" required="true">
+
+Variablen, die Sie beim Senden der Vorlage angeben.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables[].key" field-type="string" required="true">
+
+Name der Eingabevariable.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables[].example" field-type="string" required="true">
+
+Beispielwert für die Variable.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables[].max_length" field-type="integer" required="true">
+
+Maximale Länge des Variablenwerts.
+
+</ResponseField>
+
+<ResponseField name="templates[].filled_by_talkturo" field-type="array" required="true">
+
+Schlüssel für Variablen, die Talkturo ausfüllt, zum Beispiel den Vornamen des Kontakts oder den Namen des Arbeitsbereichs.
+
+</ResponseField>
+
+### Fehlercodes
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `400` | `invalid_request` | Der Wert von `language` ist weder `en` noch `de`. |
+| `401` | `unauthorized` | Der API-Schlüssel fehlt oder ist ungültig. |
+| `403` | `missing_scope` | Dem Schlüssel fehlt der Scope `templates:read`. |
+| `429` | `rate_limited` | Das stündliche Ratenlimit des Schlüssels wurde erreicht. Die Antwort enthält `Retry-After`. |
+| `500` | `internal_error` | Die Vorlagen konnten nicht gelesen werden. |

@@ -1,0 +1,151 @@
+---
+title: REST-API v1 Übersicht
+description: Nutzen Sie die Talkturo REST-API v1 mit API-Schlüsseln, Scopes, Paginierung, Ratenlimits und einheitlichen Fehlerantworten.
+---
+
+## REST-API v1
+
+Die Talkturo REST-API bietet programmatischen Zugriff auf Workspace-Ressourcen unter:
+
+```text
+https://app.talkturo.com/api/v1
+```
+
+Version 1 ist die einzige öffentliche Version der REST-API. Die anderen Seiten unter API-Referenz beschreiben interne Routen der Anwendung, die Sitzungsauthentifizierung verwenden.
+
+## Anfragen authentifizieren
+
+Senden Sie einen Workspace-API-Schlüssel als Bearer-Token im `Authorization`-Header. Live-Schlüssel beginnen mit `tk_live_`, Testschlüssel mit `tk_test_`.
+
+```bash
+curl -i "https://app.talkturo.com/api/v1/calls?limit=25" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+Diese Anfrage erfordert den Scope `calls:read`. Ein fehlender, ungültiger, abgelaufener oder deaktivierter Schlüssel führt zu `401 unauthorized`. Fehlt dem Schlüssel der erforderliche Scope, gibt die API `403 missing_scope` zurück.
+
+<Callout kind="info">
+
+Verwenden Sie API-Schlüssel mit `/api/v1`. Ein signierter Aufzeichnungslink bildet eine Ausnahme: Er kann eine Anrufaufzeichnung ohne API-Schlüssel abrufen.
+
+</Callout>
+
+## Ressourcen und Scopes
+
+Schlüssel akzeptieren einen exakten Scope, einen Ressourcen-Wildcard wie `contacts:*` oder `*` für alle Scopes. `calls:create` ist der einzige Scope, der Guthaben verbrauchen kann. Die vollständige Liste finden Sie unter [Scopes und Berechtigungen](/de/api-reference/v1/scopes).
+
+| Ressource | Pfadpräfix | Erforderliche Scopes |
+|---|---|---|
+| [Assistenten](/de/api-reference/v1/assistants) | `/assistants` | `assistants:read`, `assistants:write` |
+| [Anrufe](/de/api-reference/v1/calls) | `/calls` | `calls:read`, `calls:create` |
+| [Kampagnen](/de/api-reference/v1/campaigns) | `/campaigns` | `campaigns:read`, `campaigns:write` |
+| [Kontakte](/de/api-reference/v1/contacts) | `/contacts` | `contacts:read`, `contacts:write` |
+| [Gruppen](/de/api-reference/v1/groups) | `/groups` | `groups:read`, `groups:write` |
+| [Nachrichten](/de/api-reference/v1/messages) | `/messages` | `messages:read`, `messages:send` |
+| [Vorlagen](/de/api-reference/v1/templates) | `/templates` | `templates:read` |
+| [Tarife](/de/api-reference/v1/plans) | `/plans` | `plans:read`, `plans:write` |
+| [Katalog](/de/api-reference/v1/catalog) | `/models`, `/voices` | `catalog:read` |
+
+Die Pfade beziehen sich auf die Basis-URL. Der erforderliche Scope hängt von der jeweiligen Operation ab. Einzelheiten finden Sie auf der jeweiligen Ressourcenseite.
+
+## Idempotenz
+
+Senden Sie bei POST-Anfragen einen `Idempotency-Key`-Header. Der Schlüssel muss dem Muster `^[A-Za-z0-9:_.-]{1,100}$` entsprechen.
+
+Beim standardmäßigen Idempotenzablauf gibt eine wiederholte Anfrage mit demselben Schlüssel und Body die gespeicherte Antwort mit `Idempotent-Replayed: true` zurück. Die Wiederverwendung eines Schlüssels mit einem anderen Body führt zu `409 idempotency_key_reused`. Schlüssel werden 24 Stunden aufbewahrt; Antworten mit Status 500 oder höher werden nicht gespeichert.
+
+Die Endpunkte zum Erstellen von Anrufen und Nachrichten erfordern einen Idempotenzschlüssel und verwenden eigene Wiederholungsabläufe. Bei Anrufen gibt eine Wiederholung den gespeicherten Anruf mit Status `200` zurück. Bei Nachrichten enthält die Antwort mit Status `200` das Feld `replay: true`.
+
+Der Ready-Endpunkt für Pläne akzeptiert einen `Idempotency-Key`, erfordert den Header aber nicht.
+
+## Paginierung
+
+Standard-Listenendpunkte verwenden Keyset-Paginierung. Übergeben Sie `limit` und einen opaken `cursor`. Die Antwort enthält `data` und `next_cursor`. Das Standardlimit beträgt 25, das Maximum 100. Ein `next_cursor` mit dem Wert `null` kennzeichnet die letzte Seite.
+
+<ParamField query="limit">
+
+Maximale Anzahl der zurückgegebenen Ergebnisse. Standardlisten verwenden 25 als Standardwert und begrenzen Werte über 100 auf 100.
+
+</ParamField>
+
+<ParamField query="cursor">
+
+Opaker Cursor aus der vorherigen Seite.
+
+</ParamField>
+
+Die folgenden Endpunkte weichen von den Standardkonventionen für Listen ab:
+
+- **`GET /calls`** verwendet einen ISO-Datetime-Cursor. Das Standardlimit beträgt 25 und muss zwischen 1 und 100 liegen.
+- **`GET /plans`** hat keinen `cursor`- oder `limit`-Parameter. Der Endpunkt gibt bis zu 100 Einträge in `data` zurück.
+- **`GET /templates`** hat keinen `cursor`- oder `limit`-Parameter. Die Antwort enthält `connected` und `templates`.
+
+## Ratenlimits und Anfrage-IDs
+
+Das stündliche Limit stammt aus `permissions.rate_limit_per_hour` des Schlüssels. Der Standardwert beträgt 1000 Anfragen, der Höchstwert 100000. Das Ratenlimit wird zur nächsten vollen Stunde zurückgesetzt.
+
+Antworten von Anfragen, die den Endpunkt erreichen, enthalten:
+
+<ParamField header="X-RateLimit-Limit">
+
+Das stündliche Anfragelimit des Schlüssels.
+
+</ParamField>
+
+<ParamField header="X-RateLimit-Remaining">
+
+Die Anzahl der im aktuellen Zeitfenster verbleibenden Anfragen.
+
+</ParamField>
+
+<ParamField header="X-RateLimit-Reset">
+
+Der ISO-Zeitstempel der nächsten vollen Stunde.
+
+</ParamField>
+
+Eine Antwort mit `429 rate_limited` enthält `Retry-After` in Sekunden. Authentifizierungs- und Scope-Fehler treten vor der Ratenzählung auf und enthalten keine Ratenlimit-Header.
+
+Antworten enthalten `X-Request-Id`, eine Anfrage-ID aus `req_` gefolgt von 32 hexadezimalen Zeichen. Fehlerantworten enthalten dieselbe ID in `error.request_id`.
+
+## Fehlercodes
+
+JSON-Fehler verwenden ein einheitliches Antwortformat mit einem `error`-Objekt.
+
+<ResponseField name="error.code">
+
+Maschinenlesbarer Fehlercode.
+
+</ResponseField>
+
+<ResponseField name="error.message">
+
+Menschenlesbare Fehlermeldung.
+
+</ResponseField>
+
+<ResponseField name="error.request_id">
+
+Anfrage-ID, die dem `X-Request-Id`-Antwortheader entspricht.
+
+</ResponseField>
+
+<ResponseField name="error.details">
+
+Fehlerdetails. Bei `invalid_request` benennen die Einträge jeweils ein `field` und das zugehörige `problem`. Andernfalls ist der Standardwert ein leeres Array.
+
+</ResponseField>
+
+| Status | Code | Bedeutung |
+|---|---|---|
+| `400` | `invalid_request` | Ein Anfrageparameter oder Body ist ungültig. |
+| `400` | `idempotency_key_required` | Ein erforderlicher Idempotenzschlüssel fehlt oder ist ungültig formatiert. |
+| `401` | `unauthorized` | Der API-Schlüssel fehlt oder ist ungültig. |
+| `403` | `missing_scope` | Dem Schlüssel fehlt der erforderliche Scope. |
+| `409` | `idempotency_key_reused` | Der Idempotenzschlüssel wurde mit einem anderen Body wiederverwendet. |
+| `409` | `conflict` | Eine Anfrage mit demselben Idempotenzschlüssel wird noch verarbeitet. |
+| `429` | `rate_limited` | Das stündliche Anfragelimit des Schlüssels ist erreicht. |
+| `500` | `internal_error` | Der Server konnte die Anfrage nicht abschließen. |
+
+Einzelne Endpunkte können weitere Fehlercodes zurückgeben.

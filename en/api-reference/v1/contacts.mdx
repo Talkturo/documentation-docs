@@ -1,0 +1,443 @@
+---
+title: Contacts
+description: List and search workspace contacts, create contacts with phone deduplication, and manage contacts using the Talkturo REST API v1.
+---
+
+## Contacts
+
+Manage workspace contacts with the REST API v1. Reading contacts requires `contacts:read`; creating, updating, and deleting contacts requires `contacts:write`.
+
+## List contacts
+
+`GET /api/v1/contacts` returns the workspace's contacts, newest first. A contact merged into another contact is not listed on its own.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -G "https://app.talkturo.com/api/v1/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "search=Jane" \
+  --data-urlencode "limit=25"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Query parameters
+
+<ParamField query="search" param-type="string">
+
+Literal text matched across first name, last name, email, and phone. The maximum length is 200 characters.
+
+</ParamField>
+
+<ParamField query="phone" param-type="string">
+
+Filter by phone number. Spaces, brackets, and dashes are stripped before matching against the stored normalized number and the raw number. The maximum length is 40 characters.
+
+</ParamField>
+
+<ParamField query="email" param-type="string">
+
+Filter by exact email address. The maximum length is 320 characters.
+
+</ParamField>
+
+<ParamField query="group_id" param-type="string">
+
+Filter by group UUID.
+
+</ParamField>
+
+<ParamField query="lead_status" param-type="string">
+
+Filter by lead status. The maximum length is 64 characters.
+
+</ParamField>
+
+<ParamField query="do_not_call" param-type="string" enum="true,false">
+
+Filter by do-not-call value.
+
+</ParamField>
+
+<ParamField query="has_phone" param-type="string" enum="true,false">
+
+Filter by whether a contact has a phone number.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer">
+
+Maximum number of contacts to return. Defaults to `25`; the maximum is `100`.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Opaque cursor issued by the API. Pass the previous response's `next_cursor` to retrieve the next page.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+
+Contacts matching the filters. Each contact has the fields described in [Contact object](#contact-object).
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor for the next page, or `null` when no next page exists.
+
+</ResponseField>
+
+### Errors
+
+An invalid filter or a cursor not issued by the API returns `400 invalid_request` with field details. A read failure returns `500 internal_error`. [Shared errors](#shared-errors) also apply.
+
+## Create a contact
+
+`POST /api/v1/contacts` creates a contact, or merges the supplied fields into an existing contact identified by its normalized phone number. The request can also enroll the contact in a campaign.
+
+Every `POST` requires an `Idempotency-Key` header matching `^[A-Za-z0-9:_.-]{1,100}$`. A replay returns the stored response with `Idempotent-Replayed: true`; 5xx responses are not stored. Keys are retained for 24 hours.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: contact-create-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "first_name": "Jane",
+    "last_name": "Chen",
+    "phone": "+491701234567",
+    "email": "jane@acme.com"
+  }'
+```
+
+</Request>
+
+A new contact returns `201` with `existing: false`. A merge returns `200` with `existing: true`. Both responses contain the contact object and a `Location` header pointing to `/api/v1/contacts/{id}`.
+
+### Body parameters
+
+<ParamField body="first_name" param-type="string" required="true">
+
+First name, from 1 to 100 characters.
+
+</ParamField>
+
+<ParamField body="last_name" param-type="string" required="true">
+
+Last name, from 1 to 100 characters.
+
+</ParamField>
+
+<ParamField body="phone" param-type="string" required="true">
+
+Phone number, from 1 to 40 characters. Include the country code; the number must normalize to E.164.
+
+</ParamField>
+
+<ParamField body="email" param-type="string | null">
+
+Email address, up to 320 characters.
+
+</ParamField>
+
+<ParamField body="phone_secondary" param-type="string | null">
+
+Secondary phone number, up to 40 characters.
+
+</ParamField>
+
+<ParamField body="job_title" param-type="string | null">
+
+Job title, up to 200 characters.
+
+</ParamField>
+
+<ParamField body="company_name" param-type="string | null">
+
+Company name, up to 200 characters.
+
+</ParamField>
+
+<ParamField body="lead_status" param-type="string | null">
+
+Lead status, up to 64 characters.
+
+</ParamField>
+
+<ParamField body="source" param-type="string | null">
+
+Source, up to 64 characters.
+
+</ParamField>
+
+<ParamField body="timezone" param-type="string | null">
+
+Time zone, up to 64 characters.
+
+</ParamField>
+
+<ParamField body="preferred_contact_method" param-type="string | null">
+
+Preferred contact method, up to 32 characters.
+
+</ParamField>
+
+<ParamField body="do_not_call" param-type="boolean | null">
+
+Whether the contact is on the do-not-call list. An explicit `null` is stored as `false`.
+
+</ParamField>
+
+<ParamField body="notes" param-type="string | null">
+
+Notes, up to 10,000 characters.
+
+</ParamField>
+
+<ParamField body="custom_fields" param-type="object | null">
+
+Custom fields.
+
+</ParamField>
+
+<ParamField body="tags" param-type="array | null">
+
+Up to 50 strings, each at most 64 characters.
+
+</ParamField>
+
+<ParamField body="group_id" param-type="string | null">
+
+UUID of a group in the workspace. When omitted, the workspace's default group is used.
+
+</ParamField>
+
+<ParamField body="campaign_id" param-type="string | null">
+
+UUID of a campaign in which to enroll the contact.
+
+</ParamField>
+
+<ParamField body="campaign_priority" param-type="integer | null">
+
+Campaign priority from `0` to `99`. Values at or above `100` are reserved and clamped below `100`.
+
+</ParamField>
+
+### Response fields
+
+The response contains the fields in [Contact object](#contact-object) and the following fields:
+
+<ResponseField name="existing" field-type="boolean">
+
+Whether the request merged fields into an existing contact.
+
+</ResponseField>
+
+<ResponseField name="campaign_enrollment">
+
+Enrollment result, included when `campaign_id` was sent.
+
+</ResponseField>
+
+<ResponseField name="campaign_enrollment.campaign_contact_id">
+
+Campaign contact ID.
+
+</ResponseField>
+
+<ResponseField name="campaign_enrollment.status">
+
+One of `enrolled`, `already_enrolled`, or `excluded`.
+
+</ResponseField>
+
+<ResponseField name="campaign_enrollment.excludedReason">
+
+`no_phone`, `do_not_call`, or `null`.
+
+</ResponseField>
+
+<ResponseField name="warning" field-type="string">
+
+Warning returned when the contact was written but enrollment was skipped.
+
+</ResponseField>
+
+Enrollment is skipped, but the contact is kept, if the campaign is outside the workspace, its status is not `draft`, `scheduled`, `paused`, or `running`, or the workspace's identity verification has lapsed.
+
+### Errors
+
+Invalid required fields, a phone number that cannot normalize to E.164, or an unusable group returns `400 invalid_request` with field details. An invalid group is reported on field `groupId`. A write failure returns `500 internal_error`. [Shared errors](#shared-errors) also apply.
+
+## Get, update, or delete a contact
+
+### Get a contact
+
+`GET /api/v1/contacts/{id}` returns the contact object.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl "https://app.talkturo.com/api/v1/contacts/8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+#### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+Contact UUID.
+
+</ParamField>
+
+#### Response fields
+
+The response contains the fields in [Contact object](#contact-object).
+
+#### Errors
+
+A non-UUID ID or a contact outside the workspace returns `404 not_found` with the message `No contact with this id in this workspace.` [Shared errors](#shared-errors) also apply.
+
+### Update a contact
+
+`PATCH /api/v1/contacts/{id}` updates a contact and returns the contact object. Supply at least one field. Unknown fields are rejected.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X PATCH "https://app.talkturo.com/api/v1/contacts/8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "job_title": "Customer success manager",
+    "phone": "+491701234567"
+  }'
+```
+
+</Request>
+
+Updating `phone` recomputes the stored normalized number so inbound calls and messages can match the new number. A number that cannot be normalized is stored as typed.
+
+#### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+Contact UUID.
+
+</ParamField>
+
+#### Body parameters
+
+The update accepts `first_name`, `last_name`, `phone`, `email`, `phone_secondary`, `job_title`, `company_name`, `lead_status`, `source`, `timezone`, `preferred_contact_method`, `do_not_call`, `notes`, `custom_fields`, and `tags`. Their length and value limits are described under [Create a contact](#body-parameters). Unlike creation, `phone` may be `null`.
+
+<ParamField body="last_contacted_at" param-type="string | null">
+
+Last contact time as an ISO 8601 datetime.
+
+</ParamField>
+
+#### Response fields
+
+The response contains the fields in [Contact object](#contact-object), as returned by a GET of the same contact.
+
+#### Errors
+
+An empty body, unknown field, or invalid value returns `400 invalid_request`. A phone number already held by another workspace contact, either raw or normalized, returns `409 conflict` with `phone` field details. [Shared errors](#shared-errors) also apply.
+
+### Delete a contact
+
+`DELETE /api/v1/contacts/{id}` deletes a contact and returns `204` with no body.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X DELETE "https://app.talkturo.com/api/v1/contacts/8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+#### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+Contact UUID.
+
+</ParamField>
+
+#### Errors
+
+A contact waiting to be called by a live campaign returns `409 invalid_state`. The error includes `meta.blocked`, an array whose entries contain `contactId`, `contactName`, and `campaignName`. A contact left behind by a cancelled campaign can be deleted.
+
+An unknown contact or a contact outside the workspace returns `404 not_found`. [Shared errors](#shared-errors) also apply.
+
+### Contact object
+
+Every field is present. Fields marked nullable contain `null` when empty.
+
+| Field | Description |
+| --- | --- |
+| `id` | Contact ID. |
+| `first_name` | First name; nullable. |
+| `last_name` | Last name; nullable. |
+| `name` | First and last name joined; nullable. |
+| `company_name` | Company name; nullable. |
+| `email` | Email address; nullable. |
+| `phone` | E.164 number dialed by a campaign; nullable. |
+| `phone_raw` | Number as typed; nullable. |
+| `phone_secondary` | Secondary phone number; nullable. |
+| `job_title` | Job title; nullable. |
+| `lead_status` | Lead status; nullable. |
+| `source` | Source; nullable. |
+| `timezone` | Time zone; nullable. |
+| `preferred_contact_method` | Preferred contact method; nullable. |
+| `do_not_call` | Boolean; `false` when unset. |
+| `last_contacted_at` | Last contact time; nullable. |
+| `notes` | Notes; nullable. |
+| `custom_fields` | Object; `{}` when empty. |
+| `tags` | Array; `[]` when empty. |
+| `groups` | Array of groups, each containing `id` and `name`. |
+| `created_at` | Creation time. |
+| `updated_at` | Update time; nullable. |
+
+## Shared errors
+
+API-key requests can return these errors:
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `idempotency_key_required` | A required idempotency key is missing or malformed. |
+| 400 | `invalid_request` | The request failed validation. |
+| 401 | `unauthorized` | The bearer key is missing or invalid. |
+| 403 | `missing_scope` | The key lacks the required scope. |
+| 409 | `idempotency_key_reused` | The idempotency key was reused. |
+| 429 | `rate_limited` | The key's hourly request limit was reached. The response includes `Retry-After`. |
+| 500 | `internal_error` | The request could not be completed. |
+
+Errors use an `error` object containing `code`, `message`, `request_id`, and `details`. For `invalid_request`, field details contain `field` and `problem`.

@@ -1,0 +1,443 @@
+---
+title: Groups
+description: List and create workspace groups, manage group contacts, and review request and response fields for the Talkturo REST API v1.
+---
+
+## Groups
+
+List and create workspace groups and manage their contacts with the REST API v1. Reading groups and their contacts requires `groups:read`; creating groups and changing membership requires `groups:write`.
+
+The API does not provide an endpoint to read, rename, or delete a single group on its own.
+
+Every `POST` requires an `Idempotency-Key` header matching `^[A-Za-z0-9:_.-]{1,100}$`. A replay returns the stored response with `Idempotent-Replayed: true`; 5xx responses are not stored. Keys are retained for 24 hours.
+
+## List groups
+
+`GET /api/v1/groups` returns the workspace's groups. Each group includes its contact count.
+
+**Required scope:** `groups:read`
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -G "https://app.talkturo.com/api/v1/groups" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "search=Customers" \
+  --data-urlencode "limit=25"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Query parameters
+
+<ParamField query="search" param-type="string">
+
+Case-insensitive text matched anywhere in the group name. The maximum length is 200 characters. `%` and `_` are treated as literal text.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer">
+
+Maximum number of groups to return. Defaults to `25`; the maximum is `100`.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Opaque cursor issued by the API. Pass the previous response's `next_cursor` to retrieve the next page.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+
+Groups matching the search. Each group has the fields described in [Group object](#group-object), with a contact count.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor for the next page, or `null` when no next page exists.
+
+</ResponseField>
+
+### Errors
+
+An unreadable cursor returns `400 invalid_request` with details for the `cursor` field. [Shared errors](#shared-errors) also apply.
+
+## Create a group
+
+`POST /api/v1/groups` creates a group with no contacts.
+
+**Required scope:** `groups:write`
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/groups" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: group-create-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Customers"
+  }'
+```
+
+</Request>
+
+<Response tabs="201" default-tab="1">
+
+```json
+{
+  "id": "2b6d1c3a-5e7f-4a8b-9c0d-1e2f3a4b5c6d",
+  "name": "Customers",
+  "is_default": false,
+  "contacts": 0,
+  "created_at": "2026-01-15T10:30:00.000Z"
+}
+```
+
+</Response>
+
+The response contains the [group object](#group-object) and a `Location` header pointing to `/api/v1/groups/{id}`.
+
+### Body parameters
+
+<ParamField body="name" param-type="string" required="true">
+
+Group name, from 1 to 200 characters.
+
+</ParamField>
+
+### Errors
+
+A missing or blank name returns `400 invalid_request`. A name already used by another group in the workspace returns `409 conflict`, with details for the `name` field and a message naming the group. A write failure returns `500 internal_error`. [Shared errors](#shared-errors) also apply.
+
+## List group contacts
+
+`GET /api/v1/groups/{id}/contacts` returns the contacts in a workspace group. Contacts merged into another contact are not listed.
+
+**Required scope:** `groups:read`
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -G "https://app.talkturo.com/api/v1/groups/2b6d1c3a-5e7f-4a8b-9c0d-1e2f3a4b5c6d/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "limit=25"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+Group UUID.
+
+</ParamField>
+
+### Query parameters
+
+<ParamField query="limit" param-type="integer">
+
+Maximum number of contacts to return. Defaults to `25`; the maximum is `100`.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Opaque cursor issued by the API. Pass the previous response's `next_cursor` to retrieve the next page.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+
+Contacts in the group. Each row is a full contact object, as described in [Contact object](/en/api-reference/v1/contacts#contact-object).
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor for the next page, or `null` when no next page exists.
+
+</ResponseField>
+
+### Errors
+
+A non-UUID ID or a group outside the workspace returns `404 not_found` with the message `No group with this id in this workspace.` A read failure returns `500 internal_error`. [Shared errors](#shared-errors) also apply.
+
+## Add contacts to a group
+
+`POST /api/v1/groups/{id}/contacts` adds workspace contacts to a group and returns a result for each ID sent.
+
+**Required scope:** `groups:write`
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/groups/2b6d1c3a-5e7f-4a8b-9c0d-1e2f3a4b5c6d/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: group-contacts-add-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "contact_ids": [
+      "8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b",
+      "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+    ]
+  }'
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "added": 1,
+  "total": 2,
+  "results": [
+    {
+      "contact_id": "8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b",
+      "result": "added"
+    },
+    {
+      "contact_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      "result": "already_in_group"
+    }
+  ]
+}
+```
+
+</Response>
+
+A campaign's audience is pinned to its group at creation. Adding a contact to the group of a live campaign puts the contact in line to be called on the dialer's next tick.
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+Group UUID.
+
+</ParamField>
+
+### Body parameters
+
+<ParamField body="contact_ids" param-type="array" required="true">
+
+An array of 1 to 1000 contact UUIDs. Duplicate IDs in the request are collapsed.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="added" field-type="number">
+
+Number of contacts added to the group.
+
+</ResponseField>
+
+<ResponseField name="total" field-type="number">
+
+Number of IDs sent.
+
+</ResponseField>
+
+<ResponseField name="results" field-type="array">
+
+Results in the order the IDs were sent.
+
+</ResponseField>
+
+<ResponseField name="results[].contact_id">
+
+Contact UUID.
+
+</ResponseField>
+
+<ResponseField name="results[].result">
+
+`added`, `already_in_group`, or `not_found`. `not_found` means the ID is not a contact in this workspace.
+
+</ResponseField>
+
+### Errors
+
+A missing or empty `contact_ids` array, or an array with more than 1000 entries, returns `400 invalid_request`. An unknown group returns `404 not_found`. A write failure returns `500 internal_error`. [Shared errors](#shared-errors) also apply.
+
+## Remove contacts from a group
+
+`DELETE /api/v1/groups/{id}/contacts` removes contacts from a group and returns a result for each ID sent. Removing a contact from a group does not delete the contact; use [Delete a contact](/en/api-reference/v1/contacts#delete-a-contact) to delete it.
+
+**Required scope:** `groups:write`
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X DELETE "https://app.talkturo.com/api/v1/groups/2b6d1c3a-5e7f-4a8b-9c0d-1e2f3a4b5c6d/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "contact_ids": [
+      "8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b",
+      "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+    ]
+  }'
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "removed": 1,
+  "total": 2,
+  "results": [
+    {
+      "contact_id": "8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b",
+      "result": "removed"
+    },
+    {
+      "contact_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      "result": "not_found"
+    }
+  ]
+}
+```
+
+</Response>
+
+The DELETE request takes its contact IDs in the body and does not require an `Idempotency-Key` header.
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+Group UUID.
+
+</ParamField>
+
+### Body parameters
+
+<ParamField body="contact_ids" param-type="array" required="true">
+
+An array of 1 to 1000 contact UUIDs.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="removed" field-type="number">
+
+Number of contacts removed from the group.
+
+</ResponseField>
+
+<ResponseField name="total" field-type="number">
+
+Number of IDs sent.
+
+</ResponseField>
+
+<ResponseField name="results" field-type="array">
+
+Results for the IDs sent.
+
+</ResponseField>
+
+<ResponseField name="results[].contact_id">
+
+Contact UUID.
+
+</ResponseField>
+
+<ResponseField name="results[].result">
+
+`removed` or `not_found`. Contacts outside the workspace are reported as `not_found`.
+
+</ResponseField>
+
+### Errors
+
+An invalid body returns `400 invalid_request`. An unknown group returns `404 not_found`. A write failure returns `500 internal_error`. [Shared errors](#shared-errors) also apply.
+
+## Group object
+
+Every field is present.
+
+<ResponseField name="id">
+
+Group ID.
+
+</ResponseField>
+
+<ResponseField name="name" field-type="string | null">
+
+Group name.
+
+</ResponseField>
+
+<ResponseField name="is_default" field-type="boolean">
+
+Whether the group is the workspace's default group.
+
+</ResponseField>
+
+<ResponseField name="contacts" field-type="number | null">
+
+Number of contacts in the group. Group list results always contain a count, and a newly created group has a count of `0`.
+
+</ResponseField>
+
+<ResponseField name="created_at">
+
+Creation time.
+
+</ResponseField>
+
+## Shared errors
+
+API-key requests can return these errors:
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `idempotency_key_required` | A required idempotency key is missing or malformed. |
+| 400 | `invalid_request` | The request failed validation. |
+| 401 | `unauthorized` | The bearer key is missing or invalid. |
+| 403 | `missing_scope` | The key lacks the required scope. |
+| 409 | `idempotency_key_reused` | The idempotency key was reused. |
+| 429 | `rate_limited` | The key's hourly request limit was reached. The response includes `Retry-After`. |
+| 500 | `internal_error` | The request could not be completed. |
+
+Errors use an `error` object containing `code`, `message`, `request_id`, and `details`. For `invalid_request`, field details contain `field` and `problem`.

@@ -238,6 +238,56 @@
                 ]
               },
               {
+                "group": "REST API v1",
+                "icon": "code",
+                "pages": [
+                  {
+                    "title": "REST API v1 Overview",
+                    "path": "en/api-reference/v1/overview"
+                  },
+                  {
+                    "title": "Scopes and Permissions",
+                    "path": "en/api-reference/v1/scopes"
+                  },
+                  {
+                    "title": "Assistants",
+                    "path": "en/api-reference/v1/assistants"
+                  },
+                  {
+                    "title": "Calls",
+                    "path": "en/api-reference/v1/calls"
+                  },
+                  {
+                    "title": "Campaigns",
+                    "path": "en/api-reference/v1/campaigns"
+                  },
+                  {
+                    "title": "Contacts",
+                    "path": "en/api-reference/v1/contacts"
+                  },
+                  {
+                    "title": "Groups",
+                    "path": "en/api-reference/v1/groups"
+                  },
+                  {
+                    "title": "Messages",
+                    "path": "en/api-reference/v1/messages"
+                  },
+                  {
+                    "title": "Templates",
+                    "path": "en/api-reference/v1/templates"
+                  },
+                  {
+                    "title": "Plans",
+                    "path": "en/api-reference/v1/plans"
+                  },
+                  {
+                    "title": "Catalog: Models and Voices",
+                    "path": "en/api-reference/v1/catalog"
+                  }
+                ]
+              },
+              {
                 "group": "Resources",
                 "icon": "box",
                 "pages": [
@@ -689,6 +739,56 @@
                     "title": "API-Schlüssel",
                     "path": "de/api-reference/api-keys",
                     "icon": "key"
+                  }
+                ]
+              },
+              {
+                "group": "REST-API v1",
+                "icon": "code",
+                "pages": [
+                  {
+                    "title": "REST-API v1 – Übersicht",
+                    "path": "de/api-reference/v1/overview"
+                  },
+                  {
+                    "title": "Scopes und Berechtigungen",
+                    "path": "de/api-reference/v1/scopes"
+                  },
+                  {
+                    "title": "Assistenten",
+                    "path": "de/api-reference/v1/assistants"
+                  },
+                  {
+                    "title": "Anrufe",
+                    "path": "de/api-reference/v1/calls"
+                  },
+                  {
+                    "title": "Kampagnen",
+                    "path": "de/api-reference/v1/campaigns"
+                  },
+                  {
+                    "title": "Kontakte",
+                    "path": "de/api-reference/v1/contacts"
+                  },
+                  {
+                    "title": "Gruppen",
+                    "path": "de/api-reference/v1/groups"
+                  },
+                  {
+                    "title": "Nachrichten",
+                    "path": "de/api-reference/v1/messages"
+                  },
+                  {
+                    "title": "Vorlagen",
+                    "path": "de/api-reference/v1/templates"
+                  },
+                  {
+                    "title": "Tarife",
+                    "path": "de/api-reference/v1/plans"
+                  },
+                  {
+                    "title": "Katalog: Modelle und Stimmen",
+                    "path": "de/api-reference/v1/catalog"
                   }
                 ]
               },

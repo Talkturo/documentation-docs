@@ -1,0 +1,213 @@
+---
+title: Kontaktpläne
+description: Rufen Sie Kontaktpläne über die Talkturo REST-API v1 ab und melden Sie wartende Pläne für eine Nachricht als bereit.
+---
+
+## Kontaktpläne auflisten
+
+`GET /api/v1/plans` listet auf, was der Assistent für Kontakte im Arbeitsbereich geplant hat oder worauf er wartet.
+
+**Erforderlicher Scope:** `plans:read`
+
+Ohne den Filter `status` gibt der Endpunkt offene Pläne mit dem Status `scheduled`, `waiting` oder `reopener_sent` zurück. Die Ergebnisse sind nach Erstellungszeit absteigend sortiert und auf 100 begrenzt. Der Endpunkt akzeptiert weder ein Limit noch einen Cursor.
+
+<Request tabs="cURL">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/plans?status=waiting" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200">
+
+```json
+{
+  "data": [
+    {
+      "id": "9a87b041-3c91-4fc1-971b-40a8b9518f3a",
+      "contact_id": "b5811a8e-6e2c-40b3-8b28-df4e551c9a74",
+      "kind": "waiting",
+      "about": "Follow up when the order is ready",
+      "status": "waiting",
+      "due_at": null,
+      "created_at": "2026-11-24T10:30:00.000Z"
+    }
+  ]
+}
+```
+
+</Response>
+
+### Abfrageparameter
+
+<ParamField query="status" param-type="string" required="false" enum="scheduled,waiting,reopener_sent,sending,sent,cancelled,expired,blocked">
+
+Filtert Pläne nach einem Status. Ohne Filter gibt der Endpunkt Pläne mit dem Status `scheduled`, `waiting` oder `reopener_sent` zurück.
+
+</ParamField>
+
+<ParamField query="contact_id" param-type="string" required="false">
+
+Filtert Pläne nach der UUID eines Kontakts.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Passende Pläne, nach `created_at` absteigend sortiert.
+
+</ResponseField>
+
+<ResponseField name="data[].id" field-type="string">
+
+UUID des Plans.
+
+</ResponseField>
+
+<ResponseField name="data[].contact_id" field-type="string">
+
+UUID des zugehörigen Kontakts.
+
+</ResponseField>
+
+<ResponseField name="data[].kind" field-type="string">
+
+Art des Plans: `message`, `nudge`, `reminder` oder `waiting`. Ein Plan der Art `waiting` kann über den Ready-Endpunkt als bereit gemeldet werden.
+
+</ResponseField>
+
+<ResponseField name="data[].about" field-type="string">
+
+Thema des Plans.
+
+</ResponseField>
+
+<ResponseField name="data[].status" field-type="string">
+
+Status des Plans: `scheduled`, `waiting`, `reopener_sent`, `sending`, `sent`, `cancelled`, `expired` oder `blocked`.
+
+</ResponseField>
+
+<ResponseField name="data[].due_at" field-type="string or null">
+
+Fälligkeitszeitpunkt des Plans. Bei einem wartenden Plan kann der Wert `null` sein.
+
+</ResponseField>
+
+<ResponseField name="data[].created_at" field-type="string">
+
+Zeitpunkt der Erstellung des Plans.
+
+</ResponseField>
+
+### Fehlercodes beim Auflisten
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `400` | `invalid_status` | Der Wert von `status` ist kein unterstützter Status. |
+| `400` | `invalid_contact_id` | Der Wert von `contact_id` ist keine UUID. |
+
+Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Plan als bereit melden
+
+`POST /api/v1/plans/{id}/ready` meldet, dass das, worauf ein Kontakt gewartet hat, bereit ist. Nur ein Plan mit dem Status `waiting` kann als bereit gemeldet werden. Sein Status wechselt zu `scheduled`, und der Assistent schreibt dem Kontakt einmal.
+
+**Erforderlicher Scope:** `plans:write`
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/plans/9a87b041-3c91-4fc1-971b-40a8b9518f3a/ready" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -H "Idempotency-Key: plan-ready-9a87b041" \
+  -d '{"note":"The order is ready for pickup."}'
+```
+
+</Request>
+
+<Response tabs="200">
+
+```json
+{
+  "id": "9a87b041-3c91-4fc1-971b-40a8b9518f3a",
+  "status": "scheduled"
+}
+```
+
+</Response>
+
+### Header
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+
+Ein Schlüssel, der dem Muster `^[A-Za-z0-9:_.-]{1,100}$` entspricht.
+
+</ParamField>
+
+Eine Wiederholung gibt die gespeicherte Antwort mit `Idempotent-Replayed: true` zurück. Antworten mit `5xx`-Status werden nicht gespeichert. Idempotenzdatensätze werden 24 Stunden lang aufbewahrt.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Plans, der als bereit gemeldet werden soll.
+
+</ParamField>
+
+### Body-Parameter
+
+Der JSON-Body ist optional. Wenn Sie einen Body angeben, darf er nur `note` enthalten.
+
+<ParamField body="note" param-type="string" required="false">
+
+Grund für die Nachricht an den Kontakt, den der Assistent liest. Führende und nachfolgende Leerzeichen werden entfernt. Der Wert darf höchstens 300 Zeichen lang sein. Eine leere Notiz wird wie eine fehlende Notiz behandelt.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="id" field-type="string">
+
+UUID des Plans.
+
+</ResponseField>
+
+<ResponseField name="status" field-type="string">
+
+Neuer Status des Plans: `scheduled`.
+
+</ResponseField>
+
+### Fehlercodes beim Melden
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `400` | `invalid_body` | Der Body enthält ein anderes Feld als `note`, oder `note` ist keine Zeichenfolge mit höchstens 300 Zeichen. |
+| `404` | `plan_not_found` | Der Plan befindet sich nicht im Arbeitsbereich, oder `id` ist keine UUID. |
+| `409` | `not_waiting` | Der Plan wartet nicht, beispielsweise weil er bereits als bereit gemeldet wurde. |
+
+Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Allgemeine Fehlercodes
+
+Anfragen mit API-Schlüssel können die folgenden Fehler zurückgeben:
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `400` | `idempotency_key_required` | Ein erforderlicher Idempotenzschlüssel fehlt oder ist fehlerhaft. |
+| `400` | `invalid_request` | Die Validierung der Anfrage ist fehlgeschlagen. |
+| `401` | `unauthorized` | Der Bearer-Schlüssel fehlt oder ist ungültig. |
+| `403` | `missing_scope` | Dem Schlüssel fehlt der erforderliche Scope. |
+| `409` | `idempotency_key_reused` | Der Idempotenzschlüssel wurde erneut verwendet. |
+| `429` | `rate_limited` | Das stündliche Ratenlimit des Schlüssels wurde erreicht. Die Antwort enthält `Retry-After`. |
+| `500` | `internal_error` | Die Anfrage konnte nicht abgeschlossen werden. |
+
+Fehler enthalten ein `error`-Objekt mit `code`, `message`, `request_id` und `details`. Bei `invalid_request` enthält `details` Einträge mit `field` und `problem`.

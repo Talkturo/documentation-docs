@@ -1,0 +1,342 @@
+---
+title: "Katalog: Modelle und Stimmen"
+description: Rufen Sie verfügbare Modelle und Stimmen für Assistenten ab und filtern Sie Stimmen nach Anbieter, Sprache und Typ.
+---
+
+## Modelle auflisten
+
+Verwenden Sie `GET /api/v1/models`, um den Modellkatalog für die Konfiguration von Assistenten abzurufen. Der Endpunkt erfordert den Scope `catalog:read`.
+
+Der Katalog ist statisch und unabhängig vom Workspace. Der Endpunkt gibt den gesamten Katalog in einem JSON-Objekt zurück, akzeptiert keine Abfrageparameter und hat keinen Cursor.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/models" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Antwortfelder
+
+<ResponseField name="llm">
+
+Katalog der Sprachmodelle. Die Anbieter- und Modellwerte entsprechen den Feldern `provider` und `model` eines Assistenten.
+
+</ResponseField>
+
+<ResponseField name="llm.providers" field-type="array">
+
+Anbieter von Sprachmodellen.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].id">
+
+Anbieter-ID.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].label">
+
+Anbieterbezeichnung.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].models" field-type="array">
+
+Modelle des Anbieters.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].models[].id">
+
+Modell-ID.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].models[].label">
+
+Modellbezeichnung.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].models[].tools" field-type="boolean">
+
+Gibt an, ob das Modell ein Werkzeug aufrufen kann. Bei `false` kann das Modell ein Gespräch führen, aber kein Werkzeug aufrufen.
+
+</ResponseField>
+
+<ResponseField name="transcriber">
+
+Transkriptionskatalog. Die Anbieter- und Modellwerte entsprechen den Feldern `transcriptor_provider` und `transcriptor_model` eines Assistenten.
+
+</ResponseField>
+
+<ResponseField name="transcriber.default_provider">
+
+Standardanbieter für die Transkription.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers" field-type="array">
+
+Transkriptionsanbieter.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers[].id">
+
+Anbieter-ID.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers[].label">
+
+Anbieterbezeichnung.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers[].models" field-type="array">
+
+Modelle des Anbieters.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers[].models[].id">
+
+Modell-ID.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers[].models[].label">
+
+Modellbezeichnung.
+
+</ResponseField>
+
+<ResponseField name="realtime">
+
+Katalog der Echtzeitmodelle. Die Modelle entsprechen der Konfiguration der Felder `is_realtime` und `model` eines Assistenten.
+
+</ResponseField>
+
+<ResponseField name="realtime.default_provider">
+
+Standardanbieter für Echtzeitmodelle.
+
+</ResponseField>
+
+<ResponseField name="realtime.default_model_by_provider">
+
+Standard-Echtzeitmodell für jeden Anbieter.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers" field-type="array">
+
+Anbieter von Echtzeitmodellen.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].id">
+
+Anbieter-ID.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].label">
+
+Anbieterbezeichnung.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models" field-type="array">
+
+Modelle des Anbieters.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models[].id">
+
+Modell-ID.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models[].label">
+
+Modellbezeichnung.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models[].voices" field-type="array">
+
+Für das Modell gültige Stimmen. Ihre IDs sind gültige Werte für das Feld `realtime_voice` eines Assistenten.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models[].voices[].id">
+
+Stimmen-ID.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models[].voices[].label">
+
+Stimmenbezeichnung.
+
+</ResponseField>
+
+### Fehlercodes
+
+| Status | Code | Bedeutung |
+|---|---|---|
+| `401` | `unauthorized` | Der API-Schlüssel fehlt oder ist ungültig. |
+| `403` | `missing_scope` | Dem Schlüssel fehlt der Scope `catalog:read`. |
+| `429` | `rate_limited` | Das stündliche Anfragelimit des Schlüssels ist erreicht. Die Antwort enthält `Retry-After`. |
+
+## Stimmen auflisten
+
+Verwenden Sie `GET /api/v1/voices`, um Systemstimmen und die eigenen geklonten Stimmen Ihres Workspaces aufzulisten. Der Endpunkt erfordert den Scope `catalog:read` und gibt keine geklonten Stimmen anderer Workspaces zurück.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/voices?voice_type=system&limit=25" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+Die neuesten Ergebnisse stehen zuerst. Übergeben Sie den zurückgegebenen Wert von `next_cursor` als `cursor`, um die nächste Seite abzurufen. Auf der letzten Seite ist `next_cursor` gleich `null`.
+
+### Abfrageparameter
+
+<ParamField query="provider" param-type="string" required="false">
+
+Nach Anbieter filtern. Maximale Länge: 64 Zeichen.
+
+</ParamField>
+
+<ParamField query="language" param-type="string" required="false">
+
+Nach Sprache filtern. Maximale Länge: 32 Zeichen.
+
+</ParamField>
+
+<ParamField query="voice_type" param-type="string" required="false" enum="system,cloned">
+
+Nach Systemstimmen oder geklonten Stimmen filtern.
+
+</ParamField>
+
+<ParamField query="search" param-type="string" required="false">
+
+Stimmennamen ohne Berücksichtigung der Groß- und Kleinschreibung durchsuchen. Maximale Länge: 200 Zeichen.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer" required="false">
+
+Maximale Anzahl der Ergebnisse pro Seite. Der Standardwert ist 25 und der Höchstwert 100. Ein Wert unter 1 wird durch 25 ersetzt; ein Wert über 100 wird auf 100 begrenzt.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string" required="false">
+
+Opaker Cursor, der in einer vorherigen Anfrage als `next_cursor` zurückgegeben wurde.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Passende Stimmen.
+
+</ResponseField>
+
+<ResponseField name="data[].id">
+
+ID des Stimmendatensatzes.
+
+</ResponseField>
+
+<ResponseField name="data[].voice_id">
+
+Stimmen-ID zur Verwendung im Feld `voice_id` eines Assistenten.
+
+</ResponseField>
+
+<ResponseField name="data[].provider">
+
+Anbieter der Stimme.
+
+</ResponseField>
+
+<ResponseField name="data[].name">
+
+Name der Stimme.
+
+</ResponseField>
+
+<ResponseField name="data[].description">
+
+Beschreibung der Stimme.
+
+</ResponseField>
+
+<ResponseField name="data[].language">
+
+Sprache der Stimme.
+
+</ResponseField>
+
+<ResponseField name="data[].preview_url">
+
+URL zur Vorschau der Stimme.
+
+</ResponseField>
+
+<ResponseField name="data[].voice_model">
+
+Stimmenmodell.
+
+</ResponseField>
+
+<ResponseField name="data[].voice_type">
+
+Stimmentyp: `system` oder `cloned`.
+
+</ResponseField>
+
+<ResponseField name="data[].own" field-type="boolean">
+
+Gibt an, ob die Stimme zum Workspace gehört.
+
+</ResponseField>
+
+<ResponseField name="data[].created_at">
+
+Erstellungszeitpunkt der Stimme.
+
+</ResponseField>
+
+<ResponseField name="next_cursor" field-type="string or null">
+
+Cursor für die nächste Seite oder `null` auf der letzten Seite.
+
+</ResponseField>
+
+### Fehlercodes
+
+| Status | Code | Bedeutung |
+|---|---|---|
+| `400` | `invalid_request` | Der Cursor kann nicht verarbeitet werden. Die Fehlerdetails enthalten ein Problem für das Feld `cursor`. |
+| `401` | `unauthorized` | Der API-Schlüssel fehlt oder ist ungültig. |
+| `403` | `missing_scope` | Dem Schlüssel fehlt der Scope `catalog:read`. |
+| `429` | `rate_limited` | Das stündliche Anfragelimit des Schlüssels ist erreicht. Die Antwort enthält `Retry-After`. |
+| `500` | `internal_error` | Die Stimmen konnten nicht gelesen werden. |

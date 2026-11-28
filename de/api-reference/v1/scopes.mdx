@@ -1,0 +1,132 @@
+---
+title: Scopes und Berechtigungen
+description: Prüfen Sie die Scopes für Talkturo REST-API-v1-Endpunkte, Platzhalterberechtigungen und das Ratenlimit für API-Schlüssel.
+---
+
+## Berechtigungen für API-Schlüssel
+
+Scopes legen fest, welche REST-API-v1-Operationen ein API-Schlüssel ausführen darf. Eine Anfrage ohne den erforderlichen Scope gibt `403` mit dem Fehlercode `missing_scope` zurück.
+
+### Verfügbare Scopes
+
+| Ressource | Scope | Zugriff |
+|---|---|---|
+| Kontakte | `contacts:read` | Kontakte auflisten und abrufen. |
+| Kontakte | `contacts:write` | Kontakte erstellen, aktualisieren und löschen. |
+| Gruppen | `groups:read` | Gruppen und ihre Kontakte auflisten. |
+| Gruppen | `groups:write` | Gruppen erstellen sowie ihre Kontakte hinzufügen oder entfernen. |
+| Kampagnen | `campaigns:read` | Kampagnen auflisten und abrufen sowie ihre Kontakte auflisten. |
+| Kampagnen | `campaigns:write` | Kampagnen erstellen und aktualisieren, ihre Kontakte verwalten und Kampagnenaktionen steuern. |
+| Assistenten | `assistants:read` | Assistenten auflisten und abrufen. |
+| Assistenten | `assistants:write` | Assistenten erstellen und aktualisieren. |
+| Anrufe | `calls:read` | Anrufe auflisten und abrufen sowie auf Aufzeichnungen zugreifen. |
+| Anrufe | `calls:create` | Anrufe erstellen. |
+| Nachrichten | `messages:read` | Nachrichten abrufen. |
+| Nachrichten | `messages:send` | Nachrichten senden. |
+| Vorlagen | `templates:read` | Vorlagen auflisten. |
+| Pläne | `plans:read` | Pläne auflisten. |
+| Pläne | `plans:write` | Pläne als bereit markieren. |
+| Katalog | `catalog:read` | Modelle und Stimmen auflisten. |
+
+<Callout kind="alert">
+
+`calls:create` ist der einzige Scope, der Kosten verursacht. Vergeben Sie ihn nur an Integrationen, die Anrufe erstellen müssen.
+
+</Callout>
+
+### Platzhalter-Scopes
+
+Ein Schlüssel kann exakte Scopes oder Platzhalter-Scopes enthalten:
+
+- `*` gewährt alle Scopes.
+- Ein Ressourcenplatzhalter wie `contacts:*` gewährt alle Scopes für diese Ressource.
+- Ein exakter Scope wie `contacts:read` gewährt nur diesen Scope.
+
+Wählen Sie die engsten Scopes, die die Anfragen Ihrer Integration abdecken.
+
+## Erforderliche Scopes nach Endpunkt
+
+Die Pfade sind relativ zu `https://app.talkturo.com/api/v1`.
+
+| Methode | Pfad | Erforderlicher Scope |
+|---|---|---|
+| `GET` | `/assistants` | `assistants:read` |
+| `POST` | `/assistants` | `assistants:write` |
+| `GET` | `/assistants/{id}` | `assistants:read` |
+| `PATCH` | `/assistants/{id}` | `assistants:write` |
+| `GET` | `/calls` | `calls:read` |
+| `POST` | `/calls` | `calls:create` |
+| `GET` | `/calls/{id}` | `calls:read` |
+| `GET` | `/calls/{id}/recording` | `calls:read` oder ein signierter Link |
+| `GET` | `/campaigns` | `campaigns:read` |
+| `POST` | `/campaigns` | `campaigns:write` |
+| `GET` | `/campaigns/{id}` | `campaigns:read` |
+| `PATCH` | `/campaigns/{id}` | `campaigns:write` |
+| `GET` | `/campaigns/{id}/contacts` | `campaigns:read` |
+| `POST` | `/campaigns/{id}/contacts` | `campaigns:write` |
+| `DELETE` | `/campaigns/{id}/contacts/{contact_id}` | `campaigns:write` |
+| `POST` | `/campaigns/{id}/start` | `campaigns:write` |
+| `POST` | `/campaigns/{id}/pause` | `campaigns:write` |
+| `POST` | `/campaigns/{id}/resume` | `campaigns:write` |
+| `POST` | `/campaigns/{id}/cancel` | `campaigns:write` |
+| `GET` | `/contacts` | `contacts:read` |
+| `POST` | `/contacts` | `contacts:write` |
+| `GET` | `/contacts/{id}` | `contacts:read` |
+| `PATCH` | `/contacts/{id}` | `contacts:write` |
+| `DELETE` | `/contacts/{id}` | `contacts:write` |
+| `GET` | `/groups` | `groups:read` |
+| `POST` | `/groups` | `groups:write` |
+| `GET` | `/groups/{id}/contacts` | `groups:read` |
+| `POST` | `/groups/{id}/contacts` | `groups:write` |
+| `DELETE` | `/groups/{id}/contacts` | `groups:write` |
+| `POST` | `/messages` | `messages:send` |
+| `GET` | `/messages/{id}` | `messages:read` |
+| `GET` | `/models` | `catalog:read` |
+| `GET` | `/voices` | `catalog:read` |
+| `GET` | `/plans` | `plans:read` |
+| `POST` | `/plans/{id}/ready` | `plans:write` |
+| `GET` | `/templates` | `templates:read` |
+
+## Stündliches Ratenlimit
+
+Die Einstellung `permissions.rate_limit_per_hour` des Schlüssels legt sein stündliches Ratenlimit fest. Der Standardwert beträgt 1000 Anfragen, der Höchstwert 100000 Anfragen.
+
+## Fehler bei fehlendem Scope
+
+Für einen Schlüssel ohne `contacts:read` und ohne passenden Platzhalter gibt diese Anfrage `403` mit dem Code `missing_scope` zurück.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+Der Fehler verwendet das Standardformat:
+
+<ResponseField name="error.code" field-type="string">
+
+Der Fehlercode `missing_scope`.
+
+</ResponseField>
+
+<ResponseField name="error.message" field-type="string">
+
+Eine Nachricht, die den Fehler beschreibt.
+
+</ResponseField>
+
+<ResponseField name="error.request_id" field-type="string">
+
+Die Anfragekennung, die auch im Header `X-Request-Id` zurückgegeben wird.
+
+</ResponseField>
+
+<ResponseField name="error.details" field-type="array">
+
+Fehlerdetails. Der Standardwert ist ein leeres Array.
+
+</ResponseField>

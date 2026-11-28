@@ -1,0 +1,913 @@
+---
+title: Campaigns
+description: Create and manage campaigns, control their state, and enroll or remove contacts with the Talkturo REST API v1.
+---
+
+## Campaigns
+
+Create campaigns, control when they run, and manage their contacts with the REST API v1. Requests use an API key in the `Authorization` header.
+
+Reading campaigns and their contacts requires `campaigns:read`. Creating or changing campaigns and managing their contacts requires `campaigns:write`.
+
+Every `POST` and `PATCH` request on this page requires an `Idempotency-Key` header. The key must match `^[A-Za-z0-9:_.-]{1,100}$`. A replay returns the stored response with `Idempotent-Replayed: true`; 5xx responses are not stored. Keys are retained for 24 hours.
+
+## List campaigns
+
+`GET /api/v1/campaigns` returns the workspace's campaigns, newest first. Deleted campaigns are excluded. Each campaign includes the counts held by the campaign itself.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -G "https://app.talkturo.com/api/v1/campaigns" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "status=running" \
+  --data-urlencode "limit=25"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Query parameters
+
+<ParamField query="limit" param-type="integer">
+
+Maximum number of campaigns to return. Defaults to `25`; the maximum is `100`.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Opaque cursor issued by the API. Pass the previous response's `next_cursor` to retrieve the next page.
+
+</ParamField>
+
+<ParamField query="status" param-type="string" enum="draft,scheduled,running,paused,completed,cancelled">
+
+Filter by campaign status.
+
+</ParamField>
+
+<ParamField query="assistant_id" param-type="string">
+
+Filter by assistant UUID.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+
+Campaigns matching the filters.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor for the next page, or `null` when no next page exists.
+
+</ResponseField>
+
+### Errors
+
+A cursor not issued by the API returns `400 invalid_request` with a `cursor` field detail. [Shared errors](#shared-errors) also apply.
+
+## Create a campaign
+
+`POST /api/v1/campaigns` creates a campaign in `draft`, or in `scheduled` when `scheduled_start_at` is supplied. Creation does not dial contacts. To begin dialing, [start the campaign](#start-a-campaign).
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/campaigns" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-create-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "assistant_id": "d176773e-99b1-4aac-9e2e-c97f15198a20",
+    "name": "Customer follow-up",
+    "from_number_ids": ["a1f9530e-0247-48ec-a452-745509c383af"]
+  }'
+```
+
+</Request>
+
+A successful request returns `201` with the campaign object and a `Location` header pointing to `/api/v1/campaigns/{id}`. The response can also include a top-level `warning` string.
+
+### Body parameters
+
+<ParamField body="assistant_id" param-type="string" required="true">
+
+UUID of the outbound-enabled assistant in the workspace.
+
+</ParamField>
+
+<ParamField body="name" param-type="string" required="true">
+
+Campaign name, from 1 to 200 characters.
+
+</ParamField>
+
+<ParamField body="description" param-type="string | null">
+
+Description, up to 2,000 characters.
+
+</ParamField>
+
+<ParamField body="from_number_ids" param-type="array">
+
+UUIDs of phone numbers the campaign dials from. The array accepts at most 50 IDs.
+
+</ParamField>
+
+<ParamField body="scheduled_start_at" param-type="string">
+
+Scheduled start as an ISO 8601 datetime.
+
+</ParamField>
+
+<ParamField body="scheduled_end_at" param-type="string | null">
+
+Scheduled end as an ISO 8601 datetime.
+
+</ParamField>
+
+<ParamField body="days_of_week" param-type="array | null">
+
+One to seven weekday integers, from `1` for Monday through `7` for Sunday.
+
+</ParamField>
+
+<ParamField body="day_windows" param-type="object | null">
+
+Maps a weekday to an array of `[start, end]` string pairs.
+
+</ParamField>
+
+<ParamField body="call_window_start" param-type="string">
+
+Start of the call window in `HH:MM` or `HH:MM:SS` format.
+
+</ParamField>
+
+<ParamField body="call_window_end" param-type="string">
+
+End of the call window in `HH:MM` or `HH:MM:SS` format.
+
+</ParamField>
+
+<ParamField body="call_window_timezone" param-type="string">
+
+Call window time zone, up to 64 characters.
+
+</ParamField>
+
+<ParamField body="max_concurrent_calls" param-type="integer">
+
+Maximum concurrent calls, from `1` to `10`.
+
+</ParamField>
+
+<ParamField body="max_attempts_per_contact" param-type="integer">
+
+Maximum attempts per contact, from `1` to `20`.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes" param-type="integer">
+
+Retry delay in minutes, from `0` to `10080`.
+
+</ParamField>
+
+<ParamField body="settings" param-type="object">
+
+Campaign settings.
+
+</ParamField>
+
+<ParamField body="webhook_enabled" param-type="boolean">
+
+Whether the campaign webhook is enabled.
+
+</ParamField>
+
+<ParamField body="webhook_url" param-type="string">
+
+Webhook URL, up to 2,000 characters.
+
+</ParamField>
+
+<ParamField body="webhook_secret" param-type="string">
+
+Webhook secret, up to 200 characters.
+
+</ParamField>
+
+<ParamField body="webhook_events" param-type="array">
+
+Up to 50 event strings, each at most 64 characters.
+
+</ParamField>
+
+<ParamField body="live_sync" param-type="boolean">
+
+Whether live sync is enabled.
+
+</ParamField>
+
+<ParamField body="no_auto_complete" param-type="boolean">
+
+Whether to prevent automatic completion.
+
+</ParamField>
+
+<ParamField body="enrollment" param-type="object">
+
+Enrollment options.
+
+</ParamField>
+
+<ParamField body="enrollment.mode" required="true">
+
+Enrollment mode. Required when `enrollment` is supplied.
+
+</ParamField>
+
+<ParamField body="enrollment.not_yet_dialed" param-type="boolean">
+
+Whether to select contacts that have not yet been dialed.
+
+</ParamField>
+
+<ParamField body="enrollment.added_after" param-type="string">
+
+ISO 8601 datetime used to select contacts added after that time.
+
+</ParamField>
+
+<ParamField body="enrollment.import_batch_ids" param-type="array">
+
+Up to 100 import batch UUIDs.
+
+</ParamField>
+
+<ParamField body="enrollment.search" param-type="string">
+
+Search value, up to 200 characters.
+
+</ParamField>
+
+<ParamField body="enrollment.lead_status" param-type="string">
+
+Lead status, up to 64 characters.
+
+</ParamField>
+
+<ParamField body="enrollment.max_to_add" param-type="integer">
+
+Maximum number to add, from `1` to `100000`.
+
+</ParamField>
+
+### Errors
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `invalid_request` | A required field, enrollment mode, webhook URL, schedule, weekday, call window, assistant, or from number is invalid. |
+| 409 | `conflict` | A from number belongs to another assistant, or the assistant already has an active campaign. |
+| 422 | `verification_required` | The workspace must complete identity verification. |
+| 500 | `internal_error` | The campaign could not be written. |
+
+Field-specific refusals include `field` and `problem` details. Some refusals also include a `meta` object, such as for missing from numbers or a conflicting campaign. [Shared errors](#shared-errors) also apply.
+
+## Get a campaign
+
+`GET /api/v1/campaigns/{id}` returns a campaign with live counts.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+Campaign UUID.
+
+</ParamField>
+
+### Errors
+
+A non-UUID ID, deleted campaign, or campaign outside the workspace returns `404 not_found`. [Shared errors](#shared-errors) also apply.
+
+## Update a campaign
+
+`PATCH /api/v1/campaigns/{id}` changes campaign settings. Pause a campaign that is currently dialing before changing its settings.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X PATCH "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-update-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Customer follow-up, revised",
+    "max_concurrent_calls": 3
+  }'
+```
+
+</Request>
+
+A successful request returns `200` with the campaign object and can also include a `warning` string. Setting `scheduled_start_at` on a draft moves it to `scheduled`.
+
+The body is strict: unknown fields are rejected, and at least one field must be supplied. `status` is not accepted. Use the [state transition endpoints](#campaign-state-transitions) instead.
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+Campaign UUID.
+
+</ParamField>
+
+### Body parameters
+
+The following fields are also accepted on creation and are described under [create a campaign](#body-parameters): `name`, `description`, `from_number_ids`, `scheduled_start_at`, `scheduled_end_at`, `days_of_week`, `day_windows`, `call_window_start`, `call_window_end`, `call_window_timezone`, `max_concurrent_calls`, `max_attempts_per_contact`, `retry_delay_minutes`, `settings`, `no_auto_complete`, `live_sync`, `webhook_enabled`, `webhook_url`, `webhook_secret`, and `webhook_events`.
+
+The update endpoint also accepts these fields:
+
+<ParamField body="voicemail_drop_message" param-type="string">
+
+Voicemail drop message, up to 4,000 characters.
+
+</ParamField>
+
+<ParamField body="voicemail_detection_enabled">
+
+Whether voicemail detection is enabled.
+
+</ParamField>
+
+<ParamField body="voicemail_action" enum="leave_message,hangup">
+
+Action to take on voicemail.
+
+</ParamField>
+
+<ParamField body="voicemail_message_attempts">
+
+Voicemail message attempts.
+
+</ParamField>
+
+<ParamField body="unavailable_action" enum="retry,fail">
+
+Action to take when a contact is unavailable.
+
+</ParamField>
+
+<ParamField body="voicemail_detection_config">
+
+Voicemail detection configuration.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes_no_answer">
+
+Retry delay for no answer.
+
+</ParamField>
+
+<ParamField body="max_call_duration_minutes">
+
+Maximum call duration in minutes.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes_busy">
+
+Retry delay for a busy result.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes_error">
+
+Retry delay for an error.
+
+</ParamField>
+
+<ParamField body="retry_on_error">
+
+Whether to retry on error.
+
+</ParamField>
+
+<ParamField body="use_contact_timezone_for_call_window">
+
+Whether to use the contact's time zone for the call window.
+
+</ParamField>
+
+<ParamField body="retry_backoff_mode" enum="fixed,exponential">
+
+Retry backoff mode.
+
+</ParamField>
+
+<ParamField body="retry_backoff_multiplier">
+
+Retry backoff multiplier.
+
+</ParamField>
+
+<ParamField body="retry_backoff_max_minutes">
+
+Maximum retry backoff in minutes.
+
+</ParamField>
+
+<ParamField body="max_attempts_no_answer">
+
+Maximum attempts for no answer.
+
+</ParamField>
+
+<ParamField body="max_attempts_busy">
+
+Maximum attempts for a busy result.
+
+</ParamField>
+
+<ParamField body="max_attempts_error">
+
+Maximum attempts for an error.
+
+</ParamField>
+
+### Errors
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `invalid_request` | The body is empty or contains an invalid field or value, or a from number is missing or does not exist. |
+| 404 | `not_found` | The campaign was not found. |
+| 409 | `invalid_state` | The requested transition is invalid. |
+| 409 | `conflict` | The campaign is locked while dialing, a from number belongs to another assistant, or the assistant has another active campaign. |
+| 422 | `verification_required` | The workspace must complete identity verification. |
+| 422 | `insufficient_credits` | The workspace has insufficient credits. |
+| 500 | `internal_error` | The update could not be completed. |
+
+[Shared errors](#shared-errors) also apply.
+
+## Campaign state transitions
+
+Each action requires `campaigns:write` and an `Idempotency-Key`. Send no request body. A successful action returns `200` with the updated campaign.
+
+| Current status | Allowed actions |
+| --- | --- |
+| `draft` | Start, cancel |
+| `scheduled` | Start, pause, cancel |
+| `running` | Pause, cancel |
+| `paused` | Resume, start, cancel |
+| `completed` | None |
+| `cancelled` | None |
+
+Starting or resuming sets the status to `running`. Pausing sets it to `paused`; cancelling sets it to `cancelled`. A cancelled campaign cannot be started again.
+
+### Start a campaign
+
+`POST /api/v1/campaigns/{id}/start` starts a draft, scheduled, or paused campaign.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/start" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-start-01" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Pause a campaign
+
+`POST /api/v1/campaigns/{id}/pause` pauses a scheduled or running campaign.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/pause" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-pause-01" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Resume a campaign
+
+`POST /api/v1/campaigns/{id}/resume` resumes a paused campaign.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/resume" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-resume-01" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Cancel a campaign
+
+`POST /api/v1/campaigns/{id}/cancel` cancels a draft, scheduled, running, or paused campaign.
+
+<Callout kind="alert">
+
+Cancellation cannot be undone. A cancelled campaign cannot be started again.
+
+</Callout>
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/cancel" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-cancel-01" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+Campaign UUID.
+
+</ParamField>
+
+### Errors
+
+An action not allowed from the current status returns `409 invalid_state` with `status` and `allowed` details. The workspace identity gate returns `422 verification_required` with a `reason` detail.
+
+Start and resume check credits, the call window, from numbers, and the trunk. They can return `422 insufficient_credits`, `409 conflict`, `404 not_found`, `422 invalid_state`, `400 invalid_request`, or `500 internal_error`, depending on the refusal. If another campaign for the assistant is active, start and resume return `409 conflict` with a `conflicting_campaign` detail.
+
+[Shared errors](#shared-errors) also apply.
+
+## List campaign contacts
+
+`GET /api/v1/campaigns/{id}/contacts` returns enrollments newest first, including each contact's status and outcome.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -G "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "status=pending" \
+  --data-urlencode "limit=25"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+Campaign UUID.
+
+</ParamField>
+
+### Query parameters
+
+<ParamField query="limit" param-type="integer">
+
+Maximum number of enrollments to return. Defaults to `25`; the maximum is `100`.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Opaque cursor issued by the API. Pass the previous response's `next_cursor` to retrieve the next page.
+
+</ParamField>
+
+<ParamField query="status" param-type="string" enum="pending,queued,calling,completed,skipped,failed">
+
+Filter by enrollment status.
+
+</ParamField>
+
+<ParamField query="outcome" param-type="string" enum="answered,voicemail,no_answer,busy,invalid_number,declined,do_not_call,error">
+
+Filter by enrollment outcome.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+
+Enrollment records.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor for the next page, or `null` when no next page exists.
+
+</ResponseField>
+
+Each enrollment record includes:
+
+<ResponseField name="id">
+
+Enrollment ID.
+
+</ResponseField>
+
+<ResponseField name="contact_id">
+
+Contact ID.
+
+</ResponseField>
+
+<ResponseField name="contact" field-type="object | null">
+
+Contact details, or `null` when the contact is gone.
+
+</ResponseField>
+
+<ResponseField name="contact.id">
+
+Contact ID.
+
+</ResponseField>
+
+<ResponseField name="contact.name">
+
+Contact name.
+
+</ResponseField>
+
+<ResponseField name="contact.phone">
+
+Contact phone number.
+
+</ResponseField>
+
+<ResponseField name="contact.do_not_call">
+
+Contact's do-not-call value.
+
+</ResponseField>
+
+<ResponseField name="status">
+
+Enrollment status.
+
+</ResponseField>
+
+<ResponseField name="outcome">
+
+Outcome, or `null` when unset.
+
+</ResponseField>
+
+<ResponseField name="disposition">
+
+Enrollment disposition.
+
+</ResponseField>
+
+<ResponseField name="attempts">
+
+Attempts for the enrollment.
+
+</ResponseField>
+
+<ResponseField name="last_attempt_at">
+
+Time of the last attempt.
+
+</ResponseField>
+
+<ResponseField name="next_attempt_at">
+
+Time of the next attempt.
+
+</ResponseField>
+
+<ResponseField name="completed_at">
+
+Completion time.
+
+</ResponseField>
+
+<ResponseField name="call_ids" field-type="array">
+
+IDs of calls produced by the enrollment.
+
+</ResponseField>
+
+<ResponseField name="created_at">
+
+Enrollment creation time.
+
+</ResponseField>
+
+### Errors
+
+An unknown `status` or `outcome` returns `400 invalid_request` listing the accepted values. [Shared errors](#shared-errors) also apply.
+
+## Add campaign contacts
+
+`POST /api/v1/campaigns/{id}/contacts` adds existing contacts, inline contacts, or both. Send at least one item and no more than 1,000 items across both arrays.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/contacts" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: campaign-contacts-add-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "contact_ids": ["7d17c72b-3925-44fb-b640-d9e8167ac48a"],
+    "contacts": [
+      {
+        "name": "Jane Chen",
+        "phone": "+14155550123",
+        "variables": {
+          "customer_name": "Jane Chen"
+        }
+      }
+    ]
+  }'
+```
+
+</Request>
+
+The endpoint returns `200` with an answer for each item, in the order sent. Contacts on the do-not-call list are not enrolled. A contact created during the request joins the campaign's contact group.
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+Campaign UUID.
+
+</ParamField>
+
+### Body parameters
+
+<ParamField body="contact_ids" param-type="array">
+
+Contact UUIDs to add.
+
+</ParamField>
+
+<ParamField body="contacts" param-type="array">
+
+Inline contacts to add.
+
+</ParamField>
+
+<ParamField body="contacts[].phone" required="true">
+
+Phone number. After spaces, brackets, dots, and dashes are stripped, the number must have a leading `+` followed by 7 to 15 digits.
+
+</ParamField>
+
+<ParamField body="contacts[].name">
+
+Contact name.
+
+</ParamField>
+
+<ParamField body="contacts[].variables">
+
+Contact variables.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="added">
+
+Number of contacts actually added.
+
+</ResponseField>
+
+<ResponseField name="total">
+
+Number of per-item results.
+
+</ResponseField>
+
+<ResponseField name="results" field-type="array">
+
+Per-item results in the order sent.
+
+</ResponseField>
+
+<ResponseField name="results[].contact_id">
+
+Contact ID.
+
+</ResponseField>
+
+<ResponseField name="results[].phone">
+
+Contact phone number.
+
+</ResponseField>
+
+<ResponseField name="results[].result">
+
+One of `added`, `already_in_campaign`, `invalid_phone`, `do_not_call`, `not_found`, `no_phone`, or `failed`.
+
+</ResponseField>
+
+A phone number that does not meet the format requirement receives the per-item result `invalid_phone`. [Shared errors](#shared-errors) also apply.
+
+## Remove a campaign contact
+
+`DELETE /api/v1/campaigns/{id}/contacts/{contact_id}` removes a contact from a campaign and returns `204 No Content`. It does not delete the contact.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X DELETE "https://app.talkturo.com/api/v1/campaigns/32a42e0d-4832-49a8-aac6-05ae259032d8/contacts/7d17c72b-3925-44fb-b640-d9e8167ac48a" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+Removal is allowed only while the enrollment is `pending`, with no attempts and no call. Once the dialer has queued the contact or a call has been made, pause the campaign instead.
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+Campaign UUID.
+
+</ParamField>
+
+<ParamField path="contact_id" param-type="string" required="true">
+
+UUID of the contact to remove.
+
+</ParamField>
+
+### Errors
+
+An unknown campaign or a contact not enrolled in it returns `404 not_found`. An enrollment that can no longer be removed returns `409 invalid_state`. [Shared errors](#shared-errors) also apply.
+
+## Shared errors
+
+API-key requests can return these errors on campaign routes:
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `idempotency_key_required` | A required idempotency key is missing or malformed. |
+| 400 | `invalid_request` | The request failed validation. |
+| 401 | `unauthorized` | The bearer key is missing or invalid. |
+| 403 | `missing_scope` | The key lacks the required scope. |
+| 409 | `idempotency_key_reused` | The idempotency key was reused. |
+| 429 | `rate_limited` | The key's hourly request limit was reached. The response includes `Retry-After`. |
+| 500 | `internal_error` | The request could not be completed. |
+
+Errors use an `error` object containing `code`, `message`, `request_id`, and `details`. For `invalid_request`, field details contain `field` and `problem`.

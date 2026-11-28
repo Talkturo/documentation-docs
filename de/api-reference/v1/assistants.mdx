@@ -1,0 +1,453 @@
+---
+title: Assistenten
+description: Verwalten Sie Talkturo-Assistenten über die REST-API v1 mit Filtern, Scopes und Einstellungen zum Erstellen und Aktualisieren.
+---
+
+## Endpunkte für Assistenten
+
+Verwalten Sie Assistenten mit API-Schlüsseln über die folgenden Endpunkte:
+
+| Methode | Pfad | Erforderlicher Scope |
+| --- | --- | --- |
+| `GET` | `/assistants` | `assistants:read` |
+| `POST` | `/assistants` | `assistants:write` |
+| `GET` | `/assistants/{id}` | `assistants:read` |
+| `PATCH` | `/assistants/{id}` | `assistants:write` |
+
+Authentifizieren Sie Anfragen mit einem `Authorization: Bearer`-Header, der einen API-Schlüssel mit dem Präfix `tk_live_` oder `tk_test_` enthält. Der Schlüssel kann den exakten Scope, `assistants:*` oder `*` enthalten.
+
+Die REST-API v1 bietet keinen `DELETE`-Endpunkt für Assistenten.
+
+### Assistentenobjekt
+
+Anfragen zum Erstellen, Abrufen und Aktualisieren geben ein Assistentenobjekt zurück. Listenanfragen geben Assistentenobjekte im Array `data` zurück.
+
+<ResponseField name="id" field-type="string">
+
+UUID des Assistenten. Dieses Feld ist nicht schreibbar.
+
+</ResponseField>
+
+<ResponseField name="account_id" field-type="string">
+
+UUID des Kontos. Dieses Feld ist nicht schreibbar.
+
+</ResponseField>
+
+<ResponseField name="group_id" field-type="string">
+
+UUID der Gruppe. Legen Sie dieses Feld beim Erstellen eines Assistenten fest. Über `PATCH` ist es nicht schreibbar.
+
+</ResponseField>
+
+<ResponseField name="name" field-type="string">
+
+Name des Assistenten.
+
+</ResponseField>
+
+<ResponseField name="type" field-type="string">
+
+Typ des Assistenten. Beim Erstellen stammt der Wert aus `template_id` und ist standardmäßig `custom`.
+
+</ResponseField>
+
+<ResponseField name="model" field-type="string">
+
+Modell des Assistenten.
+
+</ResponseField>
+
+<ResponseField name="provider" field-type="string">
+
+Anbieter des Assistentenmodells.
+
+</ResponseField>
+
+<ResponseField name="features" field-type="array of strings">
+
+Funktionen des Assistenten.
+
+</ResponseField>
+
+<ResponseField name="inbound_enabled" field-type="boolean">
+
+Gibt an, ob eingehende Anrufe aktiviert sind.
+
+</ResponseField>
+
+<ResponseField name="outbound_enabled" field-type="boolean">
+
+Gibt an, ob ausgehende Anrufe aktiviert sind.
+
+</ResponseField>
+
+<ResponseField name="recording_enabled" field-type="boolean | null">
+
+Gibt an, ob die Aufzeichnung aktiviert ist.
+
+</ResponseField>
+
+<ResponseField name="webhook_url" field-type="string">
+
+Webhook-URL. Die URL muss mit `https://` beginnen.
+
+</ResponseField>
+
+<ResponseField name="webhook_events" field-type="array of strings">
+
+Webhook-Ereignisse.
+
+</ResponseField>
+
+<ResponseField name="webhook_enabled" field-type="boolean">
+
+Gibt an, ob der Webhook aktiviert ist.
+
+</ResponseField>
+
+<ResponseField name="webhook_secret_set" field-type="boolean">
+
+Gibt an, ob ein Webhook-Secret festgelegt ist. Das Secret selbst wird nicht zurückgegeben.
+
+</ResponseField>
+
+<ResponseField name="transcriptor_options" field-type="object">
+
+Optionen für den Transkriptionsanbieter und das Transkriptionsmodell.
+
+</ResponseField>
+
+<ResponseField name="voice_options" field-type="object | null">
+
+Optionen für den Stimmanbieter.
+
+</ResponseField>
+
+<ResponseField name="realtime_options" field-type="object | null">
+
+Optionen für ein Vollduplex-Modell.
+
+</ResponseField>
+
+<ResponseField name="voicemail_detection_config" field-type="object">
+
+Konfiguration für die Erkennung von Voicemail.
+
+</ResponseField>
+
+<ResponseField name="email_summary_targets">
+
+Ziele für E-Mail-Zusammenfassungen.
+
+</ResponseField>
+
+<ResponseField name="email_summary_recipients" field-type="array of strings">
+
+Empfänger von E-Mail-Zusammenfassungen.
+
+</ResponseField>
+
+<ResponseField name="top_p" field-type="number">
+
+Sampling-Wert von `0` bis `1`.
+
+</ResponseField>
+
+<ResponseField name="reasoning_effort" field-type="string">
+
+Reasoning-Aufwand: `low`, `medium` oder `high`.
+
+</ResponseField>
+
+<ResponseField name="voicemail_action" field-type="string">
+
+Aktion bei Voicemail: `leave_message` oder `hangup`.
+
+</ResponseField>
+
+<ResponseField name="destination_country" field-type="string">
+
+Zielland.
+
+</ResponseField>
+
+<ResponseField name="is_realtime" field-type="boolean">
+
+Gibt an, ob der Assistent Realtime verwendet.
+
+</ResponseField>
+
+<ResponseField name="realtime_voice" field-type="string">
+
+Realtime-Stimme.
+
+</ResponseField>
+
+<ResponseField name="opening_hours">
+
+Konfiguration der Öffnungszeiten.
+
+</ResponseField>
+
+<ResponseField name="voicemail_only" field-type="boolean">
+
+Gibt an, ob der reine Voicemail-Modus aktiviert ist.
+
+</ResponseField>
+
+<ResponseField name="created_at" field-type="string">
+
+Zeitstempel der Erstellung. Dieses Feld ist nicht schreibbar.
+
+</ResponseField>
+
+<ResponseField name="updated_at" field-type="string">
+
+Zeitstempel der letzten Aktualisierung. Dieses Feld ist nicht schreibbar.
+
+</ResponseField>
+
+## Assistenten auflisten
+
+`GET /assistants` gibt Assistenten im Arbeitsbereich zurück und erfordert den Scope `assistants:read`.
+
+<Request tabs="cURL">
+
+```bash
+curl --get "https://app.talkturo.com/api/v1/assistants" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json" \
+  --data-urlencode "search=Sales" \
+  --data-urlencode "outbound_enabled=true" \
+  --data-urlencode "limit=25"
+```
+
+</Request>
+
+### Abfrageparameter
+
+<ParamField query="search" param-type="string" required="false">
+
+Sucht nach einer Teilzeichenfolge in `name`, unabhängig von Groß- und Kleinschreibung. Die maximale Länge beträgt 200 Zeichen. Eine leere Zeichenfolge wird ignoriert.
+
+</ParamField>
+
+<ParamField query="inbound_enabled" param-type="string" required="false" enum="true,false">
+
+Filtert danach, ob eingehende Anrufe aktiviert sind.
+
+</ParamField>
+
+<ParamField query="outbound_enabled" param-type="string" required="false" enum="true,false">
+
+Filtert danach, ob ausgehende Anrufe aktiviert sind.
+
+</ParamField>
+
+<ParamField query="limit" param-type="number" required="false">
+
+Maximale Anzahl zurückgegebener Assistenten. Der Standardwert ist `25`, der Höchstwert ist `100`. Nicht numerische Werte und Werte unter `1` verwenden den Standardwert; Bruchteile werden abgerundet.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string" required="false">
+
+Opaker Cursor, den eine vorherige Listenanfrage in `next_cursor` zurückgegeben hat. Ein ungültiger Cursor gibt `400 invalid_request` zurück.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Assistentenobjekte, absteigend nach `created_at` und anschließend absteigend nach `id` sortiert. Assistenten ohne Zeitstempel der Erstellung erscheinen zuletzt.
+
+</ResponseField>
+
+<ResponseField name="next_cursor" field-type="string | null">
+
+Cursor für die nächste Seite oder `null` auf der letzten Seite.
+
+</ResponseField>
+
+## Assistenten erstellen
+
+`POST /assistants` erstellt einen Assistenten und erfordert den Scope `assistants:write` sowie einen `Idempotency-Key`-Header.
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/assistants" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: create-sales-assistant-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Sales assistant",
+    "template_id": "custom"
+  }'
+```
+
+</Request>
+
+Eine erfolgreiche Anfrage gibt `201` mit dem Assistentenobjekt und einem `Location`-Header zurück, der den API-Pfad des Assistenten enthält. Der neue Assistent verwendet das Modell `openai/gpt-4o-mini` und den Anbieter `openai`; eingehende und ausgehende Anrufe sind zunächst deaktiviert.
+
+### Header
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+
+Ein Schlüssel aus 1 bis 100 Buchstaben, Ziffern oder den Zeichen `:`, `_`, `.` und `-`. Eine wiederholte Anfrage mit demselben Schlüssel und Body gibt die gespeicherte Antwort mit `Idempotent-Replayed: true` zurück. Schlüssel werden 24 Stunden aufbewahrt; Antworten mit einem `5xx`-Status werden nicht gespeichert.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="name" param-type="string" required="true">
+
+Name des Assistenten mit 1 bis 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="template_id" param-type="string" required="false">
+
+Vorlagenkennung mit bis zu 64 Zeichen. Der Wert wird als `type` des Assistenten gespeichert und ist standardmäßig `custom`.
+
+</ParamField>
+
+<ParamField body="group_id" param-type="string" required="false">
+
+UUID einer Gruppe im Arbeitsbereich. Wenn das Feld fehlt, wird die Standardgruppe verwendet. Eine ungültige Gruppe gibt `400 invalid_request` mit `groupId` in den Fehlerdetails zurück.
+
+</ParamField>
+
+## Assistenten abrufen
+
+`GET /assistants/{id}` gibt einen Assistenten im Arbeitsbereich zurück und erfordert den Scope `assistants:read`.
+
+<Request tabs="cURL">
+
+```bash
+curl "https://app.talkturo.com/api/v1/assistants/9d12c4d8-4cbf-4a20-b8a2-4a3fe1d94b55" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+Eine erfolgreiche Anfrage gibt `200` mit dem Assistentenobjekt zurück. Eine ungültige UUID oder ein Assistent außerhalb des Arbeitsbereichs gibt `404 not_found` zurück.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Assistenten.
+
+</ParamField>
+
+## Assistenten aktualisieren
+
+`PATCH /assistants/{id}` aktualisiert einen Assistenten im Arbeitsbereich und erfordert den Scope `assistants:write`. Eine erfolgreiche Anfrage gibt `200` mit dem Assistentenobjekt zurück.
+
+<Request tabs="cURL">
+
+```bash
+curl -X PATCH "https://app.talkturo.com/api/v1/assistants/9d12c4d8-4cbf-4a20-b8a2-4a3fe1d94b55" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "name": "Outbound sales assistant",
+    "outbound_enabled": true
+  }'
+```
+
+</Request>
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Assistenten.
+
+</ParamField>
+
+### Body-Parameter
+
+Senden Sie ein JSON-Objekt mit den Einstellungen, die Sie ändern möchten. `PATCH` ignoriert nicht schreibbare Felder, statt sie abzulehnen. Wenn keine schreibbaren Einstellungen verbleiben, gibt die Anfrage `400 invalid_request` zurück.
+
+Zu den nicht änderbaren Feldern gehören `id`, `account_id`, `group_id`, `created_at` und `updated_at`. Eine Änderung von `system_prompt` zeichnet auch eine Prompt-Version auf.
+
+<ParamField body="webhook_secret" param-type="string" required="false">
+
+Festzulegendes Webhook-Secret. Die Antwort enthält `webhook_secret_set` anstelle des Secrets.
+
+</ParamField>
+
+<ParamField body="realtime_options" param-type="object | null" required="false">
+
+Optionen für ein Vollduplex-Modell. Ein Wert für `backend_model` muss von dem zu speichernden Modell akzeptiert werden.
+
+</ParamField>
+
+<ParamField body="transcriptor_options" param-type="object" required="false">
+
+Transkriptionsoptionen, die anhand des geltenden Anbieters und Modells validiert werden. Beispielsweise muss `keyterms` eine Liste sein und wird nur von Anbietern akzeptiert, die diese Option unterstützen.
+
+</ParamField>
+
+<ParamField body="voice_options" param-type="object" required="false">
+
+Stimmoptionen werden für den Anbieter `fish` validiert. Für andere Anbieter wird der Wert als `null` gespeichert.
+
+</ParamField>
+
+<ParamField body="webhook_url" param-type="string" required="false">
+
+Webhook-URL. Sie muss mit `https://` beginnen.
+
+</ParamField>
+
+<ParamField body="voicemail_action" param-type="string" required="false" enum="leave_message,hangup">
+
+Aktion, die bei erkannter Voicemail ausgeführt wird.
+
+</ParamField>
+
+<ParamField body="reasoning_effort" param-type="string" required="false" enum="low,medium,high">
+
+Einstellung für den Reasoning-Aufwand.
+
+</ParamField>
+
+<ParamField body="top_p" param-type="number" required="false">
+
+Sampling-Wert von `0` bis `1`.
+
+</ParamField>
+
+<ParamField body="max_call_duration_seconds" param-type="number | null" required="false">
+
+Maximale Anrufdauer von 10 bis 7200 Sekunden oder `null`.
+
+</ParamField>
+
+Fehler bei der Validierung von Optionen geben `400 invalid_request` zurück. Andere Einstellungen unterliegen Datenbankbeschränkungen; ein Verstoß gegen eine Beschränkung gibt `500 internal_error` zurück.
+
+## Fehlercodes
+
+Fehler enthalten ein `error`-Objekt mit `code`, `message`, `request_id` und `details`. Bei `invalid_request` können die Details Felder und die jeweiligen Probleme benennen.
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `400` | `invalid_request` | Ein Abfrageparameter, Cursor, Anfrage-Body oder eine Einstellung ist ungültig. |
+| `400` | `idempotency_key_required` | Der Idempotenzschlüssel der `POST`-Anfrage fehlt oder ist fehlerhaft. |
+| `401` | `unauthorized` | Der API-Schlüssel fehlt, ist ungültig, abgelaufen oder deaktiviert. |
+| `403` | `missing_scope` | Dem Schlüssel fehlt der erforderliche Scope. |
+| `404` | `not_found` | Die Assistenten-ID ist ungültig oder gehört zu keinem Assistenten im Arbeitsbereich. |
+| `409` | `idempotency_key_reused` | Der Idempotenzschlüssel wurde mit einem anderen Body verwendet. |
+| `409` | `conflict` | Eine Anfrage mit demselben Idempotenzschlüssel wird noch verarbeitet. |
+| `429` | `rate_limited` | Das stündliche Ratenlimit des Schlüssels wurde erreicht. Die Antwort enthält `Retry-After`. |
+| `500` | `internal_error` | Die Anfrage konnte nicht abgeschlossen werden. |
+
+Antworten enthalten einen `X-Request-Id`-Header. Anfragen, die die Ratenlimitprüfung erreichen, erhalten außerdem die Header `X-RateLimit-Limit`, `X-RateLimit-Remaining` und `X-RateLimit-Reset`. Das stündliche Limit stammt aus `permissions.rate_limit_per_hour` des Schlüssels und beträgt standardmäßig `1000`, maximal `100000`.

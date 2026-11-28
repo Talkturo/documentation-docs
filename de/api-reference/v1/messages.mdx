@@ -1,0 +1,364 @@
+---
+title: Nachrichten
+description: Senden Sie WhatsApp-Nachrichten als Freitext oder mit einer Vorlage und rufen Sie einzelne Nachrichten über die Talkturo REST-API v1 ab.
+---
+
+## Endpunkte für Nachrichten
+
+Senden Sie WhatsApp-Nachrichten als Freitext oder mit einer Vorlage und rufen Sie einzelne Nachrichten anhand ihrer ID ab. Das Senden erfordert den Scope `messages:send`, das Abrufen erfordert `messages:read`.
+
+Die API bietet keinen Endpunkt zum Auflisten von Nachrichten. Sie kann auch nicht die Nachrichten einer Unterhaltung abrufen.
+
+## Nachricht senden
+
+`POST /api/v1/messages` sendet eine WhatsApp-Nachricht. Jede Anfrage erfordert einen `Idempotency-Key`-Header.
+
+**Erforderlicher Scope:** `messages:send`
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/messages" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Idempotency-Key: message-20261128-01" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "contact_id": "8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b",
+    "assistant_id": "3c9e7a1b-4d2f-4e8a-9b6c-5d4e3f2a1b0c",
+    "text": "Your appointment is confirmed for tomorrow at 10:00."
+  }'
+```
+
+</Request>
+
+<Response tabs="201">
+
+```json
+{
+  "id": "6b1f9c2d-7a3e-4d5b-8c9a-0f1e2d3c4b5a",
+  "status": "sent",
+  "replay": false
+}
+```
+
+</Response>
+
+### Header
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+
+Ein Schlüssel, der dem Muster `^[A-Za-z0-9:_.-]{1,100}$` entspricht.
+
+</ParamField>
+
+Eine Wiederholung gibt die gespeicherte Antwort mit `Idempotent-Replayed: true` zurück. Antworten mit `5xx`-Status werden nicht gespeichert. Idempotenzdatensätze werden 24 Stunden lang aufbewahrt.
+
+Schlüssel sind nach API-Schlüssel getrennt. Wenn Sie denselben Schlüssel mit demselben Body erneut verwenden, wird die Nachricht nicht ein zweites Mal gesendet. Bei einem anderen Body gibt die API `409 idempotency_key_reused` zurück.
+
+### Body-Parameter
+
+Die Anfrage richtet sich an einen Kontakt, nicht an eine Telefonnummer. Der Server wählt die WhatsApp-Nummer des Assistenten und die Nummer des Kontakts aus. Geben Sie genau eines der Felder `text` oder `template` an. Wenn Sie beide oder keines angeben, gibt die API `400 invalid_request` zurück. Unbekannte Felder auf oberster Ebene sowie innerhalb von `template` oder `consent` werden abgelehnt.
+
+<ParamField body="contact_id" param-type="string" required="true">
+
+UUID des Kontakts.
+
+</ParamField>
+
+<ParamField body="assistant_id" param-type="string | null">
+
+UUID des Assistenten, dessen WhatsApp-Nummer die Nachricht sendet. Erforderlich, wenn der Arbeitsbereich mehr als eine aktive WhatsApp-Nummer hat.
+
+</ParamField>
+
+<ParamField body="text" param-type="string">
+
+Freitext mit 1 bis 4096 Zeichen. Freitext kann nur innerhalb des 24-Stunden-WhatsApp-Fensters des Kontakts zugestellt werden.
+
+</ParamField>
+
+<ParamField body="template" param-type="object">
+
+Eine genehmigte Utility-Vorlage. Marketingvorlagen können nicht über die API gesendet werden. Eine Vorlage erfordert kein offenes WhatsApp-Fenster.
+
+</ParamField>
+
+<ParamField body="template.name" param-type="string">
+
+Name der Vorlage mit 1 bis 512 Zeichen.
+
+</ParamField>
+
+<ParamField body="template.language" param-type="string">
+
+Sprache der Vorlage mit 2 bis 16 Zeichen.
+
+</ParamField>
+
+<ParamField body="template.variables" param-type="object">
+
+Vorlagenvariablen mit Zeichenfolgenwerten von jeweils höchstens 1024 Zeichen. Der Standardwert ist ein leeres Objekt.
+
+</ParamField>
+
+<ParamField body="consent" param-type="object">
+
+Nachweis, dass der Kontakt dem Empfang von Nachrichten zugestimmt hat. Die Einwilligung wird einmal pro Nachricht als über die API erteilt erfasst. Sie setzt keinen Widerruf außer Kraft, auch nicht bei einer STOP-Antwort oder einer Sperre durch das Team.
+
+</ParamField>
+
+<ParamField body="consent.evidence" param-type="string">
+
+Einwilligungsnachweis mit 1 bis 500 Zeichen.
+
+</ParamField>
+
+### Antworten beim Senden
+
+| Status | Bedeutung |
+| --- | --- |
+| `201` | Die Nachricht wurde an WhatsApp übergeben. Die Antwort enthält `status: "sent"` und `replay: false`. |
+| `200` | Die Nachricht wurde mit demselben Schlüssel bereits gesendet. Die Antwort enthält `status: "sent"` und `replay: true`. |
+| `202` | Eine andere Anfrage mit demselben Schlüssel sendet die Nachricht gerade, oder die Nachricht wurde möglicherweise gesendet und ihr Zustand ist unbekannt. Die Antwort enthält `status: "sending"` oder `"unknown"`. Wiederholen Sie die Anfrage nicht mit einem anderen Schlüssel. |
+| `422` | Eine Richtlinie hat die Nachricht abgelehnt. Die Antwort enthält `status: "refused"` und ein `refusal`-Objekt. |
+| `502` | Das Senden über WhatsApp ist fehlgeschlagen. Die Antwort enthält `status: "failed"` und ein `failure`-Objekt. |
+
+<ResponseField name="id">
+
+ID der Nachricht.
+
+</ResponseField>
+
+<ResponseField name="status" field-type="string">
+
+Sendestatus: `sent`, `sending`, `unknown`, `refused` oder `failed`.
+
+</ResponseField>
+
+<ResponseField name="replay" field-type="boolean">
+
+Gibt an, ob die Antwort eine Wiederholung ist.
+
+</ResponseField>
+
+<ResponseField name="refusal" field-type="object">
+
+Details zur Ablehnung durch eine Richtlinie. Wird bei einer abgelehnten Nachricht zurückgegeben.
+
+</ResponseField>
+
+<ResponseField name="refusal.code">
+
+Ablehnungscode.
+
+</ResponseField>
+
+<ResponseField name="refusal.reason">
+
+Grund für die Ablehnung.
+
+</ResponseField>
+
+<ResponseField name="refusal.retry_after">
+
+Wird gesetzt, wenn die Sperre von selbst wieder aufgehoben wird.
+
+</ResponseField>
+
+<ResponseField name="refusal.needs_person" field-type="boolean">
+
+Gibt an, ob eine Person im Unternehmen entscheiden muss.
+
+</ResponseField>
+
+<ResponseField name="failure" field-type="object">
+
+Fehlerdetails. Werden zurückgegeben, wenn das Senden über WhatsApp fehlschlägt.
+
+</ResponseField>
+
+<ResponseField name="failure.code">
+
+Fehlercode.
+
+</ResponseField>
+
+<ResponseField name="failure.retryable" field-type="boolean">
+
+Gibt an, ob der fehlgeschlagene Vorgang wiederholt werden kann.
+
+</ResponseField>
+
+### Ablehnungscodes
+
+Eine Ablehnung mit Status `422` kann die folgenden Codes in `refusal.code` enthalten:
+
+| Gruppe | Codes |
+| --- | --- |
+| Eingabe | `invalid_request`, `content_empty`, `content_too_long` |
+| Sperrschalter | `kill_switch_platform`, `kill_switch_workspace`, `kill_switch_ai_platform`, `ai_replies_disabled`, `reply_mode_not_auto`, `conversation_paused`, `channels_unavailable`, `opt_out_confirmation_not_bound` |
+| Empfänger | `recipient_unreachable`, `recipient_blocked`, `recipient_dnc`, `number_not_active` |
+| Zeitfenster und Vorlagen | `window_closed`, `template_not_found`, `template_not_approved`, `template_rejected`, `template_unavailable`, `template_category_not_allowed`, `template_purpose_mismatch`, `template_unmapped`, `template_variables_invalid` |
+| Einwilligung | `consent_missing`, `marketing_consent_missing`, `consent_withdrawn` |
+| Zeiten und Grenzen | `outside_reply_hours`, `outside_reply_hours_window_closing`, `cap_conversation_hour`, `cap_contact_day`, `cap_binding` |
+| Idempotenz | `idempotency_key_reused` |
+
+### Fehlercodes beim Senden
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `404` | `contact_not_found` | Der Kontakt befindet sich nicht im Arbeitsbereich. |
+| `422` | `contact_has_no_phone` | Der Kontakt hat keine Telefonnummer. |
+| `422` | `no_whatsapp_number` | Der Assistent oder Arbeitsbereich hat keine aktive WhatsApp-Nummer. |
+| `422` | `assistant_required` | Der Arbeitsbereich hat mehr als eine aktive WhatsApp-Nummer und die Anfrage hat keinen Assistenten ausgewählt. |
+
+Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Nachricht abrufen
+
+`GET /api/v1/messages/{id}` ruft eine einzelne Nachricht ab.
+
+**Erforderlicher Scope:** `messages:read`
+
+<Request tabs="cURL">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/messages/6b1f9c2d-7a3e-4d5b-8c9a-0f1e2d3c4b5a" \
+  -H "Authorization: Bearer tk_live_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Pfadparameter
+
+<ParamField path="id" required="true">
+
+ID der Nachricht.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="id">
+
+ID der Nachricht.
+
+</ResponseField>
+
+<ResponseField name="contact_id">
+
+ID des Kontakts oder `null`.
+
+</ResponseField>
+
+<ResponseField name="status" field-type="string">
+
+Einer der Werte `sending`, `sent`, `delivered`, `read`, `failed`, `refused` oder `unknown`. `sent` bedeutet, dass WhatsApp die Nachricht angenommen hat. `delivered` und `read` geben die Zustellberichte von WhatsApp wieder.
+
+</ResponseField>
+
+<ResponseField name="kind" field-type="string">
+
+Nachrichtenart: `text` oder `template`.
+
+</ResponseField>
+
+<ResponseField name="template" field-type="object | null">
+
+Details zur Vorlage oder `null`.
+
+</ResponseField>
+
+<ResponseField name="template.name">
+
+Name der Vorlage.
+
+</ResponseField>
+
+<ResponseField name="template.language">
+
+Sprache der Vorlage.
+
+</ResponseField>
+
+<ResponseField name="created_at">
+
+Zeitpunkt der Erstellung.
+
+</ResponseField>
+
+<ResponseField name="sent_at">
+
+Zeitpunkt des Sendens oder `null`.
+
+</ResponseField>
+
+<ResponseField name="refusal" field-type="object | null">
+
+Details zur Ablehnung oder `null`.
+
+</ResponseField>
+
+<ResponseField name="refusal.code">
+
+Ablehnungscode.
+
+</ResponseField>
+
+<ResponseField name="refusal.reason">
+
+Grund für die Ablehnung.
+
+</ResponseField>
+
+<ResponseField name="refusal.retry_after">
+
+Wird gesetzt, wenn die Sperre von selbst wieder aufgehoben wird.
+
+</ResponseField>
+
+<ResponseField name="refusal.needs_person" field-type="boolean">
+
+Gibt an, ob eine Person im Unternehmen entscheiden muss.
+
+</ResponseField>
+
+<ResponseField name="failure" field-type="object | null">
+
+Fehlerdetails oder `null`.
+
+</ResponseField>
+
+<ResponseField name="failure.code">
+
+Fehlercode.
+
+</ResponseField>
+
+<ResponseField name="failure.retryable" field-type="boolean">
+
+Gibt an, ob der fehlgeschlagene Vorgang wiederholt werden kann.
+
+</ResponseField>
+
+### Fehlercodes beim Abrufen
+
+Eine ID, die keine UUID ist, oder eine Nachricht außerhalb des Arbeitsbereichs gibt `404 message_not_found` zurück. Die [allgemeinen Fehlercodes](#allgemeine-fehlercodes) gelten ebenfalls.
+
+## Allgemeine Fehlercodes
+
+Anfragen mit API-Schlüssel können die folgenden Fehler zurückgeben:
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| `400` | `idempotency_key_required` | Ein erforderlicher Idempotenzschlüssel fehlt oder ist fehlerhaft. |
+| `400` | `invalid_request` | Die Validierung der Anfrage ist fehlgeschlagen. |
+| `401` | `unauthorized` | Der Bearer-Schlüssel fehlt oder ist ungültig. |
+| `403` | `missing_scope` | Dem Schlüssel fehlt der erforderliche Scope. |
+| `409` | `idempotency_key_reused` | Der Idempotenzschlüssel wurde erneut verwendet. |
+| `429` | `rate_limited` | Das stündliche Ratenlimit des Schlüssels wurde erreicht. Die Antwort enthält `Retry-After`. |
+| `500` | `internal_error` | Die Anfrage konnte nicht abgeschlossen werden. |
+
+Fehler enthalten ein `error`-Objekt mit `code`, `message`, `request_id` und `details`. Bei `invalid_request` enthält `details` Einträge mit `field` und `problem`.
