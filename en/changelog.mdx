@@ -8,6 +8,42 @@ description: >-
 
 Stay informed about the latest enhancements to Talkturo's enterprise voice AI platform. Review release notes below, ordered newest first.
 
+<Update label="2026-11-28" description="v4.2.0" tags={["feature","improvement","bugfix"]}>
+  ## New Features
+
+  - **Public API v1 and request log** — Use the API for campaigns, contacts, contact groups, assistants, and the catalog. Review usage per key and revoke keys from the app. See [API Keys](/en/api-reference/api-keys).
+  - **Voicemail summaries and analysis** — Voicemails are transcribed and analyzed, with summaries in call logs, summary emails, and the CRM. See [Call Logs](/en/call-logs).
+  - **Own phone numbers over SIP** — Connect your own numbers through SIP, check connection health, and download provider settings. See [Telephony](/en/telephony).
+  - **Call log filters and exports** — Filter calls by direction, result, length, and date; export CSV files manually or by scheduled email. Call end reasons also appear in the API and webhooks. See [Call Logs](/en/call-logs).
+  - **Assistant export and import** — Download an assistant as JSON and preview it before importing it into another workspace. See [Assistant Configuration](/en/assistants/configuration).
+  - **Signed recording links** — Webhook recording links now expire and open without an API key. See [Webhooks](/en/api-reference/webhooks).
+  - **Opening hours and closed greeting** — Set opening hours and a separate greeting for calls outside those hours. See [Assistant Configuration](/en/assistants/configuration).
+  - **Voicemail-only assistants** — Switch an assistant to voicemail-only mode, with unused sections greyed out. See [Assistant Configuration](/en/assistants/configuration).
+  - **KugelAudio Fluid-1** — Select the new speech model and its language, with pricing at provider rates. See [Voice Library](/en/voice-library).
+  - **Per-assistant memory** — Keep each assistant's memory private and separate, with a switch in Advanced settings. See [Assistant Configuration](/en/assistants/configuration).
+  - **Transfer to contact numbers** — Warm transfer targets can dial a number on the contact record, with fallback numbers and reachable hours. See [Assistant Configuration](/en/assistants/configuration).
+  - **TurboFlow Lookup table step** — Look up exact matches in a CSV table, and fit the whole flow on the canvas. See [TurboFlow](/en/turboflow/triggers-actions).
+  - **Public Academy purchases** — Buy courses without an account, choose a plan on one sales page, and watch courses in the video player.
+
+  ## Improvements
+
+  - **Live API keys** — The Test option has been removed because it did not provide a sandbox. Every API key is a live key. See [API Keys](/en/api-reference/api-keys).
+  - **Assistant privacy and speech settings** — Spoken contact details are saved only after confirmation, recording can start after caller consent, and a speaking-speed slider is available. Memory no longer stores email addresses or phone numbers. See [Assistant Configuration](/en/assistants/configuration).
+  - **Voicemail-only billing and replies** — Transcription is billed at the standard speech-to-text rate, and AI replies are not sent on WhatsApp or email in voicemail-only mode. See [Billing](/en/billing).
+  - **ActiveCampaign account details** — View field IDs and tags in one table and check the connected account. See [Integrations](/en/integrations).
+  - **TurboFlow branch skipping** — Skipping a step now skips the rest of its branch. See [TurboFlow](/en/turboflow/triggers-actions).
+  - **Campaign voicemail settings** — The voicemail card and editor now show the assistant's actual fallback message and settings. See [Campaign Configuration](/en/campaigns/configuration).
+
+  ## Bug Fixes
+
+  - **Desktop app downloads** — Desktop app downloads work again.
+  - **Telephony settings save** — Phone numbers not managed by Talkturo no longer cause telephony settings saves to fail. See [Telephony](/en/telephony).
+  - **Voicemail processing** — Transcripts retain the greeting, messages leave the queue, retention is preserved after switching back, and empty messages no longer trigger a notice. See [Call Logs](/en/call-logs).
+  - **SIP number count** — The telephony overview now shows the correct count for your own SIP lines. See [Telephony](/en/telephony).
+  - **Password-reset links** — Opening a password-reset link no longer signs you out. See [Authentication](/en/authentication).
+  - **KugelAudio voice selection** — The selected voice now persists after saving, and the voice picker appears in German. See [Voice Library](/en/voice-library).
+</Update>
+
 <Update label="2026-10-10" description="v4.1.0" tags={["feature","improvement","bugfix"]}>
   ## New Features
 

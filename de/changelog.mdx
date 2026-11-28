@@ -8,6 +8,42 @@ description: >-
 
 Bleibe über die neuesten Verbesserungen der Enterprise-Voice-AI-Plattform von Talkturo informiert. Die Release Notes unten sind von neu nach alt sortiert.
 
+<Update label="2026-11-28" description="v4.2.0" tags={["feature","improvement","bugfix"]}>
+  ## Neue Features
+
+  - **Öffentliche API v1 und Anfrageprotokoll**: Nutze die API für Kampagnen, Kontakte, Kontaktgruppen, Assistenten und den Katalog. Prüfe die Nutzung pro Key und widerrufe Keys in der App. Siehe [API-Keys](/de/api-reference/api-keys).
+  - **Voicemail-Zusammenfassungen und -Analyse**: Voicemails werden transkribiert und analysiert. Zusammenfassungen erscheinen in Anrufprotokollen, Zusammenfassungs-E-Mails und im CRM. Siehe [Anrufprotokolle](/de/call-logs).
+  - **Eigene Telefonnummern über SIP**: Verbinde eigene Nummern über SIP, prüfe den Verbindungsstatus und lade die Anbietereinstellungen herunter. Siehe [Telefonie](/de/telephony).
+  - **Anrufprotokoll-Filter und -Exporte**: Filtere Anrufe nach Richtung, Ergebnis, Dauer und Datum und exportiere CSV-Dateien manuell oder zeitgesteuert per E-Mail. Gründe für das Anrufende erscheinen auch in der API und in Webhooks. Siehe [Anrufprotokolle](/de/call-logs).
+  - **Assistenten exportieren und importieren**: Lade einen Assistenten als JSON herunter und sieh ihn vor dem Import in einen anderen Workspace an. Siehe [Assistenten-Konfiguration](/de/assistants/configuration).
+  - **Signierte Aufzeichnungslinks**: Aufzeichnungslinks in Webhooks laufen jetzt ab und lassen sich ohne API-Key öffnen. Siehe [Webhooks](/de/api-reference/webhooks).
+  - **Öffnungszeiten und Begrüßung außerhalb der Öffnungszeiten**: Lege Öffnungszeiten und eine separate Begrüßung für Anrufe außerhalb dieser Zeiten fest. Siehe [Assistenten-Konfiguration](/de/assistants/configuration).
+  - **Assistenten im reinen Voicemail-Modus**: Schalte einen Assistenten in den reinen Voicemail-Modus. Nicht verwendete Bereiche werden ausgegraut. Siehe [Assistenten-Konfiguration](/de/assistants/configuration).
+  - **KugelAudio Fluid-1**: Wähle das neue Sprachmodell und dessen Sprache aus. Die Abrechnung erfolgt zu Anbietertarifen. Siehe [Sprachbibliothek](/de/voice-library).
+  - **Gedächtnis pro Assistent**: Halte das Gedächtnis jedes Assistenten über einen Schalter in den erweiterten Einstellungen privat und getrennt. Siehe [Assistenten-Konfiguration](/de/assistants/configuration).
+  - **Transfer an Kontaktnummern**: Warm-Transfer-Ziele können eine Nummer aus dem Kontaktdatensatz anrufen und unterstützen Ersatznummern und Erreichbarkeitszeiten. Siehe [Assistenten-Konfiguration](/de/assistants/configuration).
+  - **TurboFlow-Lookup-Tabellenschritt**: Suche nach exakten Übereinstimmungen in einer CSV-Tabelle und passe den gesamten Flow an die Arbeitsfläche an. Siehe [TurboFlow](/de/turboflow/triggers-actions).
+  - **Öffentlicher Academy-Kauf**: Kaufe Kurse ohne Konto, wähle einen Plan auf einer gemeinsamen Verkaufsseite und sieh Kurse im Videoplayer an.
+
+  ## Verbesserungen
+
+  - **Live-API-Keys**: Die Testoption wurde entfernt, da sie keine Sandbox bereitstellte. Jeder API-Key ist ein Live-Key. Siehe [API-Keys](/de/api-reference/api-keys).
+  - **Datenschutz- und Spracheinstellungen für Assistenten**: Gesprochene Kontaktdaten werden erst nach Bestätigung gespeichert, die Aufzeichnung kann nach Zustimmung des Anrufers beginnen und ein Regler für die Sprechgeschwindigkeit ist verfügbar. Das Gedächtnis speichert keine E-Mail-Adressen oder Telefonnummern mehr. Siehe [Assistenten-Konfiguration](/de/assistants/configuration).
+  - **Abrechnung und Antworten im reinen Voicemail-Modus**: Die Transkription wird zum üblichen Speech-to-Text-Tarif abgerechnet. KI-Antworten werden im reinen Voicemail-Modus weder über WhatsApp noch per E-Mail gesendet. Siehe [Abrechnung](/de/billing).
+  - **ActiveCampaign-Kontodetails**: Sieh Feld-IDs und Tags in einer Tabelle und prüfe das verbundene Konto. Siehe [Integrationen](/de/integrations).
+  - **Überspringen von TurboFlow-Zweigen**: Wird ein Schritt übersprungen, wird jetzt auch der Rest seines Zweigs übersprungen. Siehe [TurboFlow](/de/turboflow/triggers-actions).
+  - **Kampagnen-Voicemail-Einstellungen**: Die Voicemail-Karte und der Editor zeigen jetzt die tatsächliche Ersatznachricht und die Einstellungen des Assistenten. Siehe [Kampagnen-Konfiguration](/de/campaigns/configuration).
+
+  ## Bugfixes
+
+  - **Desktop-App-Downloads**: Downloads der Desktop-App funktionieren wieder.
+  - **Telefonie-Einstellungen speichern**: Telefonnummern, die nicht von Talkturo verwaltet werden, führen nicht mehr dazu, dass das Speichern der Telefonie-Einstellungen fehlschlägt. Siehe [Telefonie](/de/telephony).
+  - **Voicemail-Verarbeitung**: Transkripte behalten die Begrüßung, Nachrichten verlassen die Warteschlange, die Aufbewahrung bleibt nach dem Zurückwechseln erhalten und leere Nachrichten lösen keine Benachrichtigung mehr aus. Siehe [Anrufprotokolle](/de/call-logs).
+  - **Anzahl der SIP-Nummern**: Die Telefonie-Übersicht zeigt jetzt die korrekte Anzahl eigener SIP-Leitungen. Siehe [Telefonie](/de/telephony).
+  - **Passwort-Zurücksetzungslinks**: Das Öffnen eines Links zum Zurücksetzen des Passworts meldet dich nicht mehr ab. Siehe [Authentifizierung](/de/authentication).
+  - **KugelAudio-Stimmauswahl**: Die ausgewählte Stimme bleibt nach dem Speichern erhalten und die Stimmauswahl erscheint auf Deutsch. Siehe [Sprachbibliothek](/de/voice-library).
+</Update>
+
 <Update label="2026-10-10" description="v4.1.0" tags={["feature","improvement","bugfix"]}>
   ## Neue Features
 
