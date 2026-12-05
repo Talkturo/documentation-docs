@@ -8,6 +8,46 @@ description: >-
 
 Bleibe über die neuesten Verbesserungen der Enterprise-Voice-AI-Plattform von Talkturo informiert. Die Release Notes unten sind von neu nach alt sortiert.
 
+<Update label="2026-12-04" description="v4.2.0" tags={["feature","improvement","bugfix"]}>
+  ## Neue Features
+
+  - **WhatsApp für Assistenten** — Verbinde WhatsApp, konfiguriere ein Assistentenprofil und sieh Chats in der Inbox. Assistenten können Nachrichten, Medien und Sprachnachrichten bearbeiten; die Nutzung wird in der Abrechnung angezeigt. Siehe [Abrechnung](/de/billing).
+  - **Anrufbeantworter-Assistenten und Analyse** — Nutze einen reinen Anrufbeantworter-Assistenten oder konfiguriere die Anrufbeantworter-Behandlung für Kampagnen. Anrufbeantworter-Nachrichten enthalten jetzt Transkripte und Analysen in Anrufprotokollen, E-Mails und im CRM. Siehe [Assistenten-Konfiguration](/de/assistants/configuration).
+  - **Eigene SIP-Nummern** — Verbinde deine eigenen Nummern über SIP, mit Einrichtungsanleitung und herunterladbaren Anbieter-Einstellungen. Siehe [Telefonie](/de/telephony).
+  - **Öffentliche API und Nutzung** — Nutze die v1-API für Nachrichten und Anrufe, prüfe Anfrageprotokolle und Nutzung und widerrufe Keys in der App. Webhooks für Anrufanalysen sind standardmäßig aktiviert. Siehe [API-Keys](/de/api-reference/api-keys).
+  - **Feiertagssteuerung für Kampagnen** — Überspringe deutsche Feiertage für ausgewählte Bundesländer und Schließtage deines Unternehmens. Siehe [Kampagnen-Konfiguration](/de/campaigns/configuration).
+  - **Anrufprotokoll-Exporte** — Exportiere Anrufprotokolle manuell oder zeitgesteuert als CSV, mit zusätzlichen Filtern und klareren Gründen für die Anrufbeendigung. Siehe [Anrufprotokolle](/de/call-logs).
+  - **Assistenten-Import und -Export** — Exportiere Assistenten als Dateien und importiere sie erneut. Lege Öffnungszeiten fest und wähle, ob die Aufzeichnung erst nach Zustimmung des Anrufers beginnt. Siehe [Assistenten-Konfiguration](/de/assistants/configuration).
+  - **Pipedrive- und Teamleader-Integrationen** — Verbinde Assistenten mit Pipedrive oder Teamleader. Kampagnen-Anrufergebnisse können auch in Pipedrive erscheinen. Siehe [Integrationen](/de/integrations).
+  - **Propstack-CRM-Synchronisation** — Erweitere deine Propstack-Verbindung um Kontaktfilterung, Terminzuweisung, einen Probelauf und Lead-Routing zu Assistenten. Siehe [Integrationen](/de/integrations).
+  - **Kontaktbasierte Transfer-Ziele** — Leite Anrufe an eine Nummer aus dem Kontaktdatensatz weiter, mit Ersatznummern und Erreichbarkeitszeiten. Siehe [Assistenten-Konfiguration](/de/assistants/configuration).
+  - **Weitere Stimmen und Modelle** — Wähle zusätzliche Stimmen von ElevenLabs und KugelAudio, den Transkribierer Kugel Ear 1 und Talkturo-Uncensored-Modelle. Siehe [Sprachbibliothek](/de/voice-library).
+  - **TurboFlow-Lookup-Tabellen** — Gleiche Werte in Workflows mit einer CSV-Lookup-Tabelle ab. Siehe [Integrationen](/de/integrations).
+  - **Academy-Kurse** — Kaufe und nutze Kurse über die Academy, auch mit Ratenzahlung.
+
+  ## Verbesserungen
+
+  - **App in 15 Sprachen verfügbar** — Nutze die App und ihre E-Mails in weiteren Sprachen, mit Rechts-nach-links-Layout für Arabisch. Die Sprachauswahl zeigt jetzt Flaggen und muttersprachliche Sprachnamen.
+  - **Einheitliche Inbox** — Sieh Kanäle in einer Inbox und verwalte E-Mails in den Ordnern Gesendet, Entwürfe, Spam und Papierkorb. Entwürfe werden gespeichert, sodass du später zu ihnen zurückkehren kannst.
+  - **Assistenten-Gedächtnis** — Assistenten behalten eigene private Erinnerungen, darunter datierte Fakten und Kontext aus E-Mail-Verläufen. Deutsche Nutzer erhalten Gedächtnisnotizen jetzt auf Deutsch. Siehe [Assistenten-Konfiguration](/de/assistants/configuration).
+  - **Kampagnen-Lead-Prüfungen** — Kampagnen prüfen vor jedem Anrufversuch, ob ein Deal verschoben wurde, und rufen Leads nicht weiter an, wenn er verschoben wurde. CRM-Notizen enthalten auch die wichtigsten Anrufpunkte, wenn keine Notiz geschrieben wurde. Siehe [Kampagnen-Konfiguration](/de/campaigns/configuration).
+  - **Browser-Anrufsteuerung** — Erlaube Browser-Anrufe von ausgewählten Kundendomains einschließlich Subdomains, mit CAPTCHA-Schutz. Siehe [Assistenten-Konfiguration](/de/assistants/configuration).
+  - **API-Keys sind live** — Die Test-Option wurde entfernt, da es keine Sandbox gibt. Prüfe deine Keys, bevor du sie für Anfragen verwendest. Siehe [API-Keys](/de/api-reference/api-keys).
+  - **Eine Telefonnummer pro Assistent** — Assistenten verwenden jetzt jeweils eine Telefonnummer. Siehe [Telefonie](/de/telephony).
+  - **Bestätigung von Kontaktdaten** — Gesprochene E-Mail-Adressen und Telefonnummern werden erst gespeichert, nachdem der Anrufer sie bestätigt hat. Das reduziert fehlerhafte Kontaktdaten. Siehe [Kontakte](/de/crm/contacts).
+  - **Mobiler Kontozugriff** — Das Profilmenü ist jetzt auf persönlichen Seiten in der mobilen Top-Bar verfügbar.
+
+  ## Bugfixes
+
+  - **Lead-Erstellung über die öffentliche API** — Behoben: Ein Fehler blockierte einige Integrationen beim Erstellen von Leads über die API.
+  - **Abschließende WhatsApp-Antworten** — Abschließende Antworten können jetzt außerhalb der Antwortzeiten gesendet werden, wenn sich das Nachrichtenfenster schließt.
+  - **Einrichtung der Zwei-Faktor-Authentifizierung** — Falsche Codes zeigen jetzt die richtige Fehlermeldung, und unvollständige Einrichtungsversuche blockieren keinen neuen Versuch mehr.
+  - **Geplante Anrufe** — Geplante Anrufe erzeugen kein Duplikat mehr, wenn bereits ein Anruf läuft.
+  - **TurboFlow-Zweigbehandlung** — Schritte nach einem übersprungenen If/Else-Zweig werden jetzt wie erwartet übersprungen. Siehe [Integrationen](/de/integrations).
+  - **Desktop-Download-Link** — Der Download-Link für die Desktop-App funktioniert wieder.
+  - **Sitzung nach Passwort-Zurücksetzung** — Das Zurücksetzen deines Passworts meldet dich nicht mehr ab.
+</Update>
+
 <Update label="2026-10-10" description="v4.1.0" tags={["feature","improvement","bugfix"]}>
   ## Neue Features
 

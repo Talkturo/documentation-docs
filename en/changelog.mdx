@@ -8,6 +8,46 @@ description: >-
 
 Stay informed about the latest enhancements to Talkturo's enterprise voice AI platform. Review release notes below, ordered newest first.
 
+<Update label="2026-12-04" description="v4.2.0" tags={["feature","improvement","bugfix"]}>
+  ## New Features
+
+  - **WhatsApp for assistants** — Connect WhatsApp, configure an assistant profile, and view chats in the Inbox. Assistants can handle messages, media, and voice notes, with usage shown in billing. See [Billing](/en/billing).
+  - **Voicemail assistants and analysis** — Use a voicemail-only assistant or configure voicemail handling for campaigns. Voicemail messages now include transcripts and analysis in call logs, email, and CRM. See [Assistant Configuration](/en/assistants/configuration).
+  - **Bring your own SIP numbers** — Connect your own numbers over SIP, with setup guidance and downloadable provider settings. See [Telephony](/en/telephony).
+  - **Public API and usage** — Use the v1 API for messages and calls, review request logs and usage, and revoke keys in the app. Call analysis webhooks are enabled by default. See [API Keys](/en/api-reference/api-keys).
+  - **Campaign holiday controls** — Skip German public holidays for selected states and your company's closed days. See [Campaign Configuration](/en/campaigns/configuration).
+  - **Call log exports** — Export call logs as CSV manually or on a schedule, with additional filters and clearer call-ending reasons. See [Call Logs](/en/call-logs).
+  - **Assistant import and export** — Export assistants as files and import them again. Set opening hours and choose whether recording starts only after caller consent. See [Assistant Configuration](/en/assistants/configuration).
+  - **Pipedrive and Teamleader integrations** — Connect assistants to Pipedrive or Teamleader. Campaign call outcomes can also appear in Pipedrive. See [Integrations](/en/integrations).
+  - **Propstack CRM sync** — Expand your Propstack connection with contact filtering, appointment assignment, a dry run, and lead routing to assistants. See [Integrations](/en/integrations).
+  - **Contact-based transfer targets** — Transfer calls to a number from the contact record, with fallback numbers and reachable hours. See [Assistant Configuration](/en/assistants/configuration).
+  - **More voices and models** — Choose additional ElevenLabs and KugelAudio voices, the Kugel Ear 1 transcriber, and Talkturo Uncensored models. See [Voice Library](/en/voice-library).
+  - **TurboFlow lookup tables** — Match values against a CSV lookup table in workflows. See [Integrations](/en/integrations).
+  - **Academy courses** — Purchase and access courses through the Academy, including installment plans.
+
+  ## Improvements
+
+  - **App available in 15 languages** — Use the app and its emails in more languages, with right-to-left layout for Arabic. Language selectors now show flags and native language names.
+  - **Unified Inbox** — View channels in one Inbox and manage email with Sent, Drafts, Spam, and Trash folders. Drafts are saved so you can return to them later.
+  - **Assistant memory** — Assistants retain their own private memories, including dated facts and context from email threads. German users now receive memory notes in German. See [Assistant Configuration](/en/assistants/configuration).
+  - **Campaign lead checks** — Campaigns check whether a deal has moved before each call attempt and stop calling leads that have moved on. CRM notes also include call key points when no note was written. See [Campaign Configuration](/en/campaigns/configuration).
+  - **Browser call controls** — Allow browser calls from selected customer domains, including subdomains, with CAPTCHA protection. See [Assistant Configuration](/en/assistants/configuration).
+  - **API keys are live** — The Test option has been removed because there is no sandbox. Check your keys before using them for requests. See [API Keys](/en/api-reference/api-keys).
+  - **One phone number per assistant** — Assistants now use one phone number each. See [Telephony](/en/telephony).
+  - **Contact detail confirmation** — Spoken email addresses and phone numbers are saved only after the caller confirms them, reducing incorrect contact details. See [Contacts](/en/crm/contacts).
+  - **Mobile account access** — The profile menu is now available in the mobile top bar on personal pages.
+
+  ## Bug Fixes
+
+  - **Public API lead creation** — Fixed an issue that blocked some integrations from creating leads through the API.
+  - **WhatsApp final replies** — Final replies can now be sent outside reply hours when the messaging window is closing.
+  - **Two-factor authentication setup** — Incorrect codes now show the correct error, and unfinished setup attempts no longer block a new attempt.
+  - **Scheduled calls** — Scheduled calls no longer create a duplicate when a call is already underway.
+  - **TurboFlow branch handling** — Steps following a skipped If/Else branch are now skipped as expected. See [Integrations](/en/integrations).
+  - **Desktop download link** — The desktop app download link works again.
+  - **Password reset session** — Resetting your password no longer signs you out.
+</Update>
+
 <Update label="2026-10-10" description="v4.1.0" tags={["feature","improvement","bugfix"]}>
   ## New Features
 
