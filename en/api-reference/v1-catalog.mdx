@@ -1,0 +1,452 @@
+---
+title: Models, voices, templates, and plans
+description: Retrieve model and voice catalogs, message templates, and plans, or mark a waiting plan ready using the Talkturo public API.
+---
+
+## Models
+
+`GET /api/v1/models` returns the read-only model catalog. The endpoint requires the `catalog:read` scope and accepts no query parameters.
+
+<Request tabs="cURL">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/models" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+The catalog is static and workspace-independent. Requests are still authenticated, logged, and rate-limited.
+
+### Response fields
+
+<ResponseField name="llm" field-type="object">
+
+Language model catalog.
+
+</ResponseField>
+
+<ResponseField name="llm.providers" field-type="array">
+
+Providers, each with an `id`, `label`, and `models` array.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].models" field-type="array">
+
+Models, each with an `id`, `label`, and boolean `tools` field. A model with `tools: false` can hold a conversation but cannot call a function. Use the provider and model IDs for an assistant's `provider` and `model`.
+
+</ResponseField>
+
+<ResponseField name="transcriber" field-type="object">
+
+Transcriber catalog.
+
+</ResponseField>
+
+<ResponseField name="transcriber.default_provider">
+
+Default transcriber provider.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers" field-type="array">
+
+Providers, each with an `id`, `label`, and `models` array. Each model has an `id` and `label`. Use the provider and model IDs for an assistant's `transcriptor_provider` and `transcriptor_model`.
+
+</ResponseField>
+
+<ResponseField name="realtime" field-type="object">
+
+Realtime model catalog.
+
+</ResponseField>
+
+<ResponseField name="realtime.default_provider">
+
+Default realtime provider.
+
+</ResponseField>
+
+<ResponseField name="realtime.default_model_by_provider" field-type="object">
+
+Default realtime model by provider.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers" field-type="array">
+
+Providers, each with an `id`, `label`, and `models` array. Each model has an `id`, `label`, and `voices` array. Use the model and its voice when configuring a realtime assistant with `is_realtime`.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models[].voices" field-type="array">
+
+Voices available for the model, each with an `id` and `label`. Realtime voices belong to a model, not directly to a provider.
+
+</ResponseField>
+
+### Errors
+
+| Status | Code |
+| --- | --- |
+| 401 | `unauthorized` |
+| 403 | `missing_scope` |
+| 429 | `rate_limited` |
+| 500 | `internal_error` |
+
+## Voices
+
+`GET /api/v1/voices` returns the read-only system voice catalog and the calling workspace's own cloned voices. It does not return cloned voices from other workspaces. The endpoint requires the `catalog:read` scope.
+
+<Request tabs="cURL">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/voices" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Query parameters
+
+<ParamField query="provider" param-type="string">
+
+Filter by provider. Maximum length is 64 characters.
+
+</ParamField>
+
+<ParamField query="language" param-type="string">
+
+Filter by language. Maximum length is 32 characters.
+
+</ParamField>
+
+<ParamField query="voice_type" param-type="string" enum="system,cloned">
+
+Filter by voice type.
+
+</ParamField>
+
+<ParamField query="search" param-type="string">
+
+Search voice names. Maximum length is 200 characters.
+
+</ParamField>
+
+<ParamField query="limit" param-type="string">
+
+Maximum number of results. Defaults to 25 and is capped at 100. An invalid value falls back to the default.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Cursor from a previous response. An invalid cursor returns `400 invalid_request`.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+
+Voice objects.
+
+</ResponseField>
+
+<ResponseField name="data[].id">
+
+Voice UUID.
+
+</ResponseField>
+
+<ResponseField name="data[].voice_id">
+
+Voice identifier to use as an assistant's `voice_id`.
+
+</ResponseField>
+
+<ResponseField name="data[].provider">
+
+Voice provider.
+
+</ResponseField>
+
+<ResponseField name="data[].name">
+
+Voice name.
+
+</ResponseField>
+
+<ResponseField name="data[].description">
+
+Voice description.
+
+</ResponseField>
+
+<ResponseField name="data[].language">
+
+Voice language.
+
+</ResponseField>
+
+<ResponseField name="data[].preview_url">
+
+Voice preview URL.
+
+</ResponseField>
+
+<ResponseField name="data[].voice_model">
+
+Voice model.
+
+</ResponseField>
+
+<ResponseField name="data[].voice_type">
+
+Voice type: `system` or `cloned`.
+
+</ResponseField>
+
+<ResponseField name="data[].own" field-type="boolean">
+
+Whether the voice is the calling workspace's own cloned voice.
+
+</ResponseField>
+
+<ResponseField name="data[].created_at">
+
+Voice creation timestamp.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor for the next page, or `null` when no next page is available.
+
+</ResponseField>
+
+## Templates
+
+`GET /api/v1/templates` returns read-only message templates. The endpoint requires the `templates:read` scope.
+
+Only approved, sendable UTILITY templates are returned. Templates containing a secret variable are excluded.
+
+<Request tabs="cURL">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/templates?language=en" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Query parameters
+
+<ParamField query="language" param-type="string" enum="en,de">
+
+Filter by language. Other values return `400 invalid_request`.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="connected">
+
+Connection status.
+
+</ResponseField>
+
+<ResponseField name="templates" field-type="array">
+
+Available templates. This response does not use a cursor.
+
+</ResponseField>
+
+<ResponseField name="templates[].name">
+
+Template name.
+
+</ResponseField>
+
+<ResponseField name="templates[].language">
+
+Template language.
+
+</ResponseField>
+
+<ResponseField name="templates[].category">
+
+Template category.
+
+</ResponseField>
+
+<ResponseField name="templates[].body">
+
+Template body.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables" field-type="array">
+
+Template variables, each with `key`, `example`, and `max_length` fields.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables[].key">
+
+Variable key.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables[].example">
+
+Example value for the variable.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables[].max_length">
+
+Maximum length of the variable value.
+
+</ResponseField>
+
+<ResponseField name="templates[].filled_by_talkturo" field-type="array">
+
+Keys of variables filled by Talkturo.
+
+</ResponseField>
+
+## Plans
+
+`GET /api/v1/plans` returns plans for the workspace. The endpoint requires the `plans:read` scope.
+
+<Request tabs="cURL">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/plans" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Query parameters
+
+<ParamField query="status" param-type="string" enum="scheduled,waiting,reopener_sent,sending,sent,cancelled,expired,blocked">
+
+Filter by status. When omitted, the response includes open plans with status `scheduled`, `waiting`, or `reopener_sent`.
+
+</ParamField>
+
+<ParamField query="contact_id" param-type="string">
+
+Filter by contact UUID.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+
+Plans, newest first. The response is capped at 100 plans and has no cursor.
+
+</ResponseField>
+
+<ResponseField name="data[].id">
+
+Plan ID.
+
+</ResponseField>
+
+<ResponseField name="data[].contact_id">
+
+Contact ID.
+
+</ResponseField>
+
+<ResponseField name="data[].kind">
+
+Plan kind.
+
+</ResponseField>
+
+<ResponseField name="data[].about">
+
+What the plan is about.
+
+</ResponseField>
+
+<ResponseField name="data[].status">
+
+Plan status.
+
+</ResponseField>
+
+<ResponseField name="data[].due_at">
+
+Plan due timestamp.
+
+</ResponseField>
+
+<ResponseField name="data[].created_at">
+
+Plan creation timestamp.
+
+</ResponseField>
+
+## Mark a plan ready
+
+`POST /api/v1/plans/{id}/ready` marks a waiting plan ready. The endpoint requires the `plans:write` scope. An `Idempotency-Key` header is optional.
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/plans/9d12c4d8-4cbf-4a20-b8a2-4a3fe1d94b55/ready" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"note": "Contact is ready for follow-up."}'
+```
+
+</Request>
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID of the plan to mark ready.
+
+</ParamField>
+
+### Body parameters
+
+<ParamField body="note" param-type="string" required="false">
+
+Note for the plan. The value is trimmed and must be at most 300 characters.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="id">
+
+Plan ID.
+
+</ResponseField>
+
+<ResponseField name="status">
+
+The value `scheduled`.
+
+</ResponseField>
+
+### Errors
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 404 | `plan_not_found` | The plan was not found. |
+| 409 | `not_waiting` | The plan is not waiting. |

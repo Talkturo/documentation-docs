@@ -340,6 +340,100 @@ Whether the revoke operation completed successfully.
 Human-readable status message for the revoke operation.
 </ResponseField>
 
+## Test API key
+
+Verify that an integration's credentials authenticate and identify the authentication method, workspace, and user they resolve to. `GET /api/test-api-key` is served on `https://app.talkturo.com`, outside `/api/v1`.
+
+Authenticate with a browser session cookie or a Bearer token in the `Authorization` header. A Bearer token can be a desktop app session token or an API key starting with `tk_`. The session-token path requires `accountSlug`; the cookie path accepts `teamId` or `accountSlug`.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/test-api-key" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "success": true,
+  "message": "Authentication successful!",
+  "authMethod": "API Key",
+  "accountId": "9d12c4d8-4cbf-4a20-b8a2-4a3fe1d94b55",
+  "userId": null,
+  "apiKeyId": "de334d7b-bdc1-452e-93ae-2f765db452b0",
+  "timestamp": "2026-02-18T10:15:00.000Z"
+}
+```
+
+</Response>
+
+### Query parameters
+
+<ParamField query="accountSlug" param-type="string" required="false">
+Workspace slug. Required for a Bearer session token; accepted for a browser session cookie.
+</ParamField>
+
+<ParamField query="teamId" param-type="string" required="false">
+Workspace ID accepted for a browser session cookie as an alternative to `accountSlug`.
+</ParamField>
+
+### Header parameters
+
+<ParamField header="Authorization" param-type="string" required="false">
+Bearer API key or desktop app session token. Omit the header to authenticate with a browser session cookie.
+</ParamField>
+
+### Response fields
+
+<ResponseField name="success" field-type="boolean" required="true">
+Whether authentication succeeded.
+</ResponseField>
+
+<ResponseField name="message" field-type="string" required="true">
+Authentication status message.
+</ResponseField>
+
+<ResponseField name="authMethod" field-type="string" required="true">
+`API Key` for API key authentication or `Session Token` for session authentication.
+</ResponseField>
+
+<ResponseField name="accountId" field-type="string" required="true">
+ID of the workspace resolved by the credentials.
+</ResponseField>
+
+<ResponseField name="userId" field-type="string | null" required="true">
+ID of the authenticated user, or `null` for API key authentication.
+</ResponseField>
+
+<ResponseField name="apiKeyId" field-type="string | null" required="true">
+ID of the authenticated API key, or `null` for session authentication.
+</ResponseField>
+
+<ResponseField name="timestamp" field-type="string" required="true">
+Time of the response as an ISO 8601 UTC timestamp.
+</ResponseField>
+
+Successful API key authentication also returns an `X-Request-Id` response header.
+
+### Errors
+
+Errors return a flat JSON object with a single `error` string field, not the `/api/v1` error envelope.
+
+| Status code | Error message | When it occurs |
+| --- | --- | --- |
+| 400 | `Account slug required` | A Bearer session token is supplied without `accountSlug`. |
+| 400 | `teamId or accountSlug query parameter or body field required` | A browser session is supplied without `teamId` or `accountSlug`. |
+| 401 | `Invalid API key` | The API key is invalid. |
+| 401 | `Invalid session token` | The Bearer session token is invalid. |
+| 401 | `Unauthorized` | The browser session is invalid or missing. |
+| 403 | `Access denied` | The authenticated user is not a member of the workspace. |
+| 404 | `Account not found` | The workspace slug does not resolve to an account. |
+
 ## Notes on permissions
 
 Permissions are stored as an object on each key. A typical payload includes `scopes` and `rate_limit_per_hour`.
@@ -353,3 +447,5 @@ Hourly request limit assigned to the key.
 </ResponseField>
 
 Keys can use wildcard scopes such as `*`, prefix wildcards such as `assistants:*`, or exact scope strings. Choose the narrowest scopes that match your integration.
+
+See the Public API (v1) group for the scopes required by `/api/v1` routes.

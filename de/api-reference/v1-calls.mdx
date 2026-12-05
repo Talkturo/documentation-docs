@@ -1,0 +1,424 @@
+---
+title: Anrufe
+description: Tätigen und rufen Sie Talkturo-Anrufe über die öffentliche API v1 ab, filtern Sie den Anrufverlauf und greifen Sie auf Aufzeichnungen zu.
+---
+
+## Anruf tätigen
+
+`POST /api/v1/calls` tätigt einen Anruf über einen Assistenten. Der Scope `calls:create` ist erforderlich, nicht `calls:write`.
+
+Ein `Idempotency-Key`-Header ist erforderlich. Ein neuer Anruf gibt `201` zurück; eine Wiederholung mit demselben Schlüssel gibt `200` zurück.
+
+### Header-Parameter
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+
+Ein Schlüssel mit 1 bis 100 Zeichen. Erlaubt sind Buchstaben, Ziffern, Doppelpunkte, Punkte, Unterstriche und Bindestriche.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="assistant_id" param-type="string" required="true">
+
+UUID des Assistenten, der den Anruf tätigt.
+
+</ParamField>
+
+<ParamField body="to_number" param-type="string">
+
+Zielrufnummer mit 4 bis 32 Zeichen. Geben Sie `to_number`, `contact_id` oder beide an.
+
+</ParamField>
+
+<ParamField body="contact_id" param-type="string">
+
+UUID des anzurufenden Kontakts. Geben Sie `contact_id`, `to_number` oder beide an.
+
+</ParamField>
+
+<ParamField body="from_number" param-type="string">
+
+Absenderrufnummer mit 4 bis 32 Zeichen.
+
+</ParamField>
+
+<ParamField body="variables" param-type="object">
+
+Variablen mit Zeichenketten, Zahlen oder booleschen Werten. Zeichenketten dürfen höchstens 2.000 Zeichen enthalten.
+
+</ParamField>
+
+<ParamField body="metadata" param-type="object">
+
+Metadaten zum Anruf. `metadata` und `variables` dürfen zusammen höchstens 8 KB umfassen.
+
+</ParamField>
+
+### Fehler
+
+Ein fehlender Idempotenzschlüssel gibt `400 idempotency_key_required` zurück. Ungültige Body-Parameter geben `400 invalid_request` zurück.
+
+Beim Tätigen eines Anrufs können auch folgende Fehler auftreten:
+
+| Status | Code |
+| --- | --- |
+| 402 | `insufficient_credits` |
+| 403 | `verification_required` |
+| 404 | `contact_not_found` |
+| 404 | `assistant_not_found` |
+| 409 | `idempotency_conflict` |
+| 422 | `contact_has_no_phone` |
+| 422 | `contact_blocked` |
+| 429 | `too_many_live_calls` |
+| 502 | `dial_failed` |
+
+## Anrufe auflisten
+
+`GET /api/v1/calls` gibt Anrufe des Workspace zurück. Der Scope `calls:read` ist erforderlich. Eine erfolgreiche Anfrage gibt `200` zurück.
+
+### Abfrageparameter
+
+<ParamField query="assistant_id" param-type="string">
+
+Filtert nach der UUID des Assistenten.
+
+</ParamField>
+
+<ParamField query="contact_id" param-type="string">
+
+Filtert nach der UUID des Kontakts.
+
+</ParamField>
+
+<ParamField query="campaign_id" param-type="string">
+
+Filtert nach der UUID der Kampagne.
+
+</ParamField>
+
+<ParamField query="from" param-type="string">
+
+Beginn des Zeitraums als Datum und Uhrzeit mit Offset.
+
+</ParamField>
+
+<ParamField query="to" param-type="string">
+
+Ende des Zeitraums als Datum und Uhrzeit mit Offset.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Zeitstempel-Cursor aus einer vorherigen Anfrage zum Auflisten von Anrufen. Anders als die opaken Cursor anderer Listen ist der Cursor für Anrufe ein ISO-Zeitstempel.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer">
+
+Maximale Anzahl der zurückzugebenden Anrufe. Der Standardwert ist 25; der zulässige Bereich liegt zwischen 1 und 100.
+
+</ParamField>
+
+<ParamField query="include" param-type="string" enum="transcript">
+
+Setzen Sie den Wert auf `transcript`, um Transkripte in die zurückgegebenen Call-Objekte aufzunehmen.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Array von Call-Objekten.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+ISO-Zeitstempel für den `cursor` der nächsten Seite.
+
+</ResponseField>
+
+### Fehler
+
+Ungültige Abfrageparameter geben `400 invalid_request` zurück.
+
+## Anruf abrufen
+
+`GET /api/v1/calls/{id}` gibt ein Call-Objekt zurück. Der Scope `calls:read` ist erforderlich. Eine erfolgreiche Anfrage gibt `200` zurück.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Anrufs.
+
+</ParamField>
+
+### Fehler
+
+Ein Anruf, der nicht gefunden werden kann, gibt `404 call_not_found` zurück.
+
+## Anrufaufzeichnung abrufen
+
+`GET /api/v1/calls/{id}/recording` gibt eine `302`-Weiterleitung zu einer temporären Speicher-URL zurück. Authentifizieren Sie sich mit einem Workspace-API-Schlüssel, der den Scope `calls:read` besitzt, oder verwenden Sie stattdessen einen signierten Link.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Anrufs.
+
+</ParamField>
+
+### Abfrageparameter
+
+Ein signierter Link verwendet anstelle der Authentifizierung mit einem Workspace-Schlüssel die folgenden Abfrageparameter.
+
+<ParamField query="expires">
+
+Ablaufwert des signierten Links.
+
+</ParamField>
+
+<ParamField query="signature">
+
+Signatur des signierten Links.
+
+</ParamField>
+
+### Fehler
+
+| Status | Code |
+| --- | --- |
+| 401 | `link_expired` |
+| 401 | `invalid_signature` |
+| 404 | `recording_not_found` |
+| 500 | `internal_error` |
+| 503 | `recording_unavailable` |
+
+## Call-Objekt
+
+Antworten beim Auflisten und Abrufen von Anrufen verwenden die folgenden Felder. Das Feld `transcript` ist nur enthalten, wenn es angefordert wird.
+
+<ResponseField name="id" field-type="string">
+
+UUID des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="status">
+
+Status des Anrufs: `ringing`, `in_progress`, `completed` oder `failed`. Eine Anfrage, die noch nicht verbunden wurde, kann den Status `queued` oder `failed` haben.
+
+</ResponseField>
+
+<ResponseField name="assistant_id">
+
+UUID des Assistenten.
+
+</ResponseField>
+
+<ResponseField name="contact_id">
+
+UUID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="campaign_id">
+
+UUID der Kampagne.
+
+</ResponseField>
+
+<ResponseField name="direction">
+
+Richtung des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="from_number">
+
+Absenderrufnummer.
+
+</ResponseField>
+
+<ResponseField name="to_number">
+
+Zielrufnummer.
+
+</ResponseField>
+
+<ResponseField name="created_at">
+
+Zeitstempel der Erstellung.
+
+</ResponseField>
+
+<ResponseField name="started_at">
+
+Zeitstempel des Anrufbeginns.
+
+</ResponseField>
+
+<ResponseField name="ended_at">
+
+Zeitstempel des Anrufendes.
+
+</ResponseField>
+
+<ResponseField name="duration_seconds">
+
+Anrufdauer in Sekunden.
+
+</ResponseField>
+
+<ResponseField name="answered_by">
+
+Wer den Anruf entgegengenommen hat: `human`, `voicemail`, `unknown` oder `null`.
+
+</ResponseField>
+
+<ResponseField name="ended_reason">
+
+Grund für das Ende des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="end_cause">
+
+Ursache für das Ende des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="end_call_reason">
+
+Grund für die Beendigung des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="failure_reason">
+
+Grund für das Fehlschlagen des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="outcome">
+
+Ergebnis des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="summary">
+
+Zusammenfassung des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="transcript">
+
+Transkript des Anrufs. Nehmen Sie es in einer Listenanfrage mit `include=transcript` auf.
+
+</ResponseField>
+
+<ResponseField name="recording_url">
+
+URL des Endpunkts für die Anrufaufzeichnung.
+
+</ResponseField>
+
+<ResponseField name="analysis" field-type="object">
+
+Analyse des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="analysis.sentiment">
+
+Stimmung des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="analysis.success">
+
+Bewertung des Anruferfolgs.
+
+</ResponseField>
+
+<ResponseField name="analysis.key_points">
+
+Wichtige Punkte des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="analysis.objections">
+
+Während des Anrufs vorgebrachte Einwände.
+
+</ResponseField>
+
+<ResponseField name="analysis.questions_asked">
+
+Während des Anrufs gestellte Fragen.
+
+</ResponseField>
+
+<ResponseField name="analysis.action_items">
+
+Aufgaben aus dem Anruf.
+
+</ResponseField>
+
+<ResponseField name="callback" field-type="object">
+
+Informationen zum Rückruf.
+
+</ResponseField>
+
+<ResponseField name="callback.requested">
+
+Gibt an, ob ein Rückruf angefordert wurde.
+
+</ResponseField>
+
+<ResponseField name="callback.scheduled_call_id">
+
+ID des geplanten Rückrufanrufs.
+
+</ResponseField>
+
+<ResponseField name="callback.run_at">
+
+Zeitstempel des geplanten Rückrufs.
+
+</ResponseField>
+
+<ResponseField name="callback.timezone">
+
+Zeitzone des Rückrufs.
+
+</ResponseField>
+
+<ResponseField name="callback.when_words">
+
+Wortlaut zur Beschreibung des Rückrufzeitpunkts.
+
+</ResponseField>
+
+<ResponseField name="callback.reason">
+
+Grund für den Rückruf.
+
+</ResponseField>
+
+<ResponseField name="metadata" field-type="object">
+
+Metadaten zum Anruf.
+
+</ResponseField>
+
+## Gemeinsames API-Verhalten
+
+Informationen zur Authentifizierung, zum Antwort- und Fehlerformat, zur Paginierung, zu Rate-Limits und zur Idempotenz finden Sie in der [Übersicht der öffentlichen API](/de/api-reference/v1-overview). Anfragen mit Workspace-Schlüssel können auch `401 unauthorized`, `403 missing_scope`, `429 rate_limited` oder `500 internal_error` zurückgeben.

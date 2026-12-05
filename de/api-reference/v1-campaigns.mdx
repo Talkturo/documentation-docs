@@ -1,0 +1,1009 @@
+---
+title: Kampagnen
+description: Verwalten Sie Talkturo-Kampagnen über die öffentliche API, steuern Sie ihren Lebenszyklus und fügen Sie Kontakte hinzu oder entfernen Sie sie.
+---
+
+## Campaign-Objekt
+
+Kampagnenendpunkte geben ein Campaign-Objekt mit Zeitplanung, Anruffenster und Kontaktzahlen zurück.
+
+Informationen zur Authentifizierung, zum Fehlerformat, zur Paginierung und zur Idempotenz finden Sie in der [Übersicht der öffentlichen API](/de/api-reference/v1-overview). Alle verändernden POST-Anfragen auf dieser Seite erfordern einen `Idempotency-Key`-Header. PATCH- und DELETE-Anfragen erfordern ihn nicht.
+
+<ResponseField name="id" field-type="string">
+
+UUID der Kampagne.
+
+</ResponseField>
+
+<ResponseField name="name" field-type="string">
+
+Name der Kampagne.
+
+</ResponseField>
+
+<ResponseField name="description" field-type="string | null">
+
+Beschreibung der Kampagne.
+
+</ResponseField>
+
+<ResponseField name="status" field-type="string">
+
+Einer der Werte `draft`, `scheduled`, `running`, `paused`, `completed` oder `cancelled`.
+
+</ResponseField>
+
+<ResponseField name="assistant_id" field-type="string | null">
+
+UUID des Assistenten der Kampagne.
+
+</ResponseField>
+
+<ResponseField name="assistant_name" field-type="string | null">
+
+Name des Assistenten der Kampagne.
+
+</ResponseField>
+
+<ResponseField name="from_number" field-type="string | null">
+
+Absenderrufnummer der Kampagne.
+
+</ResponseField>
+
+<ResponseField name="group_id" field-type="string | null">
+
+UUID der zugehörigen Gruppe.
+
+</ResponseField>
+
+<ResponseField name="scheduled_start_at" field-type="string | null">
+
+Geplanter Startzeitpunkt im ISO-8601-Format.
+
+</ResponseField>
+
+<ResponseField name="scheduled_end_at" field-type="string | null">
+
+Geplanter Endzeitpunkt im ISO-8601-Format.
+
+</ResponseField>
+
+<ResponseField name="started_at" field-type="string | null">
+
+Startzeitpunkt der Kampagne im ISO-8601-Format.
+
+</ResponseField>
+
+<ResponseField name="completed_at" field-type="string | null">
+
+Abschlusszeitpunkt der Kampagne im ISO-8601-Format.
+
+</ResponseField>
+
+<ResponseField name="call_window_start" field-type="string | null">
+
+Beginn des Anruffensters.
+
+</ResponseField>
+
+<ResponseField name="call_window_end" field-type="string | null">
+
+Ende des Anruffensters.
+
+</ResponseField>
+
+<ResponseField name="call_window_timezone" field-type="string | null">
+
+Zeitzone des Anruffensters.
+
+</ResponseField>
+
+<ResponseField name="days_of_week" field-type="number[] | null">
+
+Tage, an denen die Kampagne Anrufe tätigen darf, dargestellt durch Ganzzahlen von 1 bis 7.
+
+</ResponseField>
+
+<ResponseField name="max_concurrent_calls" field-type="number | null">
+
+Maximale Anzahl gleichzeitiger Anrufe.
+
+</ResponseField>
+
+<ResponseField name="max_attempts_per_contact" field-type="number | null">
+
+Maximale Anzahl von Versuchen pro Kontakt.
+
+</ResponseField>
+
+<ResponseField name="retry_delay_minutes" field-type="number | null">
+
+Verzögerung zwischen Versuchen in Minuten.
+
+</ResponseField>
+
+<ResponseField name="counts" field-type="object">
+
+Kontaktzahlen der Kampagne.
+
+</ResponseField>
+
+<ResponseField name="counts.total" field-type="number">
+
+Gesamtzahl der Kontakte.
+
+</ResponseField>
+
+<ResponseField name="counts.pending" field-type="number">
+
+Ausstehende Kontakte.
+
+</ResponseField>
+
+<ResponseField name="counts.queued" field-type="number">
+
+Kontakte in der Warteschlange.
+
+</ResponseField>
+
+<ResponseField name="counts.calling" field-type="number">
+
+Kontakte, die gerade angerufen werden.
+
+</ResponseField>
+
+<ResponseField name="counts.completed" field-type="number">
+
+Abgeschlossene Kontakte.
+
+</ResponseField>
+
+<ResponseField name="counts.skipped" field-type="number">
+
+Übersprungene Kontakte.
+
+</ResponseField>
+
+<ResponseField name="counts.failed" field-type="number">
+
+Fehlgeschlagene Kontakte.
+
+</ResponseField>
+
+<ResponseField name="counts.answered" field-type="number">
+
+Kontakte, die den Anruf entgegengenommen haben.
+
+</ResponseField>
+
+<ResponseField name="created_at" field-type="string">
+
+Erstellungszeitpunkt im ISO-8601-Format.
+
+</ResponseField>
+
+<ResponseField name="updated_at" field-type="string | null">
+
+Zeitpunkt der letzten Aktualisierung im ISO-8601-Format.
+
+</ResponseField>
+
+<ResponseField name="warning">
+
+Optionale Warnung, die beim Erstellen oder Aktualisieren einer Kampagne zurückgegeben werden kann.
+
+</ResponseField>
+
+## Campaign-Contact-Objekt
+
+Ein Campaign-Contact-Objekt beschreibt die Aufnahme eines Kontakts und den Fortschritt seiner Anrufe innerhalb einer Kampagne.
+
+<ResponseField name="id">
+
+ID der Aufnahme.
+
+</ResponseField>
+
+<ResponseField name="contact_id">
+
+ID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="contact">
+
+Kontaktobjekt oder `null`. Das Objekt enthält `id`, `name`, `phone` und `do_not_call`.
+
+</ResponseField>
+
+<ResponseField name="status">
+
+Status der Aufnahme: `pending`, `queued`, `calling`, `completed`, `skipped` oder `failed`.
+
+</ResponseField>
+
+<ResponseField name="outcome">
+
+Ergebnis des Anrufs.
+
+</ResponseField>
+
+<ResponseField name="disposition">
+
+Disposition der Aufnahme.
+
+</ResponseField>
+
+<ResponseField name="attempts" field-type="number">
+
+Anzahl der Anrufversuche.
+
+</ResponseField>
+
+<ResponseField name="last_attempt_at">
+
+Zeitpunkt des letzten Versuchs.
+
+</ResponseField>
+
+<ResponseField name="next_attempt_at">
+
+Zeitpunkt des nächsten Versuchs.
+
+</ResponseField>
+
+<ResponseField name="completed_at">
+
+Abschlusszeitpunkt.
+
+</ResponseField>
+
+<ResponseField name="call_ids" field-type="string[]">
+
+IDs der Anrufe, die der Aufnahme zugeordnet sind.
+
+</ResponseField>
+
+<ResponseField name="created_at">
+
+Erstellungszeitpunkt der Aufnahme.
+
+</ResponseField>
+
+## Kampagnen auflisten
+
+`GET /api/v1/campaigns` erfordert den Scope `campaigns:read`. Eine erfolgreiche Anfrage gibt HTTP 200 mit Campaign-Objekten und einem Cursor für die nächste Seite zurück.
+
+<Request tabs="cURL">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/campaigns?status=running&limit=25" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Abfrageparameter
+
+<ParamField query="status" param-type="string" enum="draft,scheduled,running,paused,completed,cancelled">
+
+Filtert nach Kampagnenstatus.
+
+</ParamField>
+
+<ParamField query="assistant_id" param-type="string">
+
+Filtert nach der UUID des Assistenten.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer">
+
+Maximale Anzahl der Ergebnisse pro Seite. Der Standardwert ist 25, der Höchstwert ist 100.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Opaker Cursor aus einer vorherigen Seite.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Campaign-Objekte.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor für die nächste Seite oder `null`, wenn keine weitere Seite vorhanden ist.
+
+</ResponseField>
+
+## Kampagne erstellen
+
+`POST /api/v1/campaigns` erfordert den Scope `campaigns:write` und einen `Idempotency-Key`-Header. Eine erfolgreiche Anfrage gibt HTTP 201, einen `Location`-Header und das erstellte Campaign-Objekt zurück. Die Antwort kann `warning` enthalten.
+
+### Body-Parameter
+
+<ParamField body="assistant_id" param-type="string" required="true">
+
+UUID des Assistenten.
+
+</ParamField>
+
+<ParamField body="name" param-type="string" required="true">
+
+Name der Kampagne mit 1 bis 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="description" param-type="string | null">
+
+Beschreibung mit bis zu 2.000 Zeichen.
+
+</ParamField>
+
+<ParamField body="from_number_ids" param-type="string[]">
+
+Bis zu 50 UUIDs von Absenderrufnummern.
+
+</ParamField>
+
+<ParamField body="scheduled_start_at" param-type="string">
+
+Geplanter Start als Datum und Uhrzeit im ISO-8601-Format.
+
+</ParamField>
+
+<ParamField body="scheduled_end_at" param-type="string | null">
+
+Geplantes Ende als Datum und Uhrzeit im ISO-8601-Format.
+
+</ParamField>
+
+<ParamField body="days_of_week" param-type="integer[] | null">
+
+Eine bis sieben Tageszahlen, jeweils von 1 bis 7.
+
+</ParamField>
+
+<ParamField body="day_windows" param-type="object | null">
+
+Zuordnung von Tagesfenstern mit Paaren von Zeichenketten.
+
+</ParamField>
+
+<ParamField body="call_window_start" param-type="string">
+
+Startzeit im Format `HH:MM` oder `HH:MM:SS`.
+
+</ParamField>
+
+<ParamField body="call_window_end" param-type="string">
+
+Endzeit im Format `HH:MM` oder `HH:MM:SS`.
+
+</ParamField>
+
+<ParamField body="call_window_timezone" param-type="string">
+
+Zeitzone des Anruffensters mit bis zu 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="max_concurrent_calls" param-type="integer">
+
+Maximale Anzahl gleichzeitiger Anrufe, von 1 bis 10.
+
+</ParamField>
+
+<ParamField body="max_attempts_per_contact" param-type="integer">
+
+Maximale Anzahl von Versuchen pro Kontakt, von 1 bis 20.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes" param-type="integer">
+
+Verzögerung zwischen Wiederholungsversuchen in Minuten, von 0 bis 10.080.
+
+</ParamField>
+
+<ParamField body="settings" param-type="object">
+
+Kampagneneinstellungen.
+
+</ParamField>
+
+<ParamField body="webhook_enabled" param-type="boolean">
+
+Gibt an, ob der Kampagnen-Webhook aktiviert ist.
+
+</ParamField>
+
+<ParamField body="webhook_url" param-type="string">
+
+Webhook-URL mit bis zu 2.000 Zeichen.
+
+</ParamField>
+
+<ParamField body="webhook_secret" param-type="string">
+
+Webhook-Secret mit bis zu 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="webhook_events" param-type="string[]">
+
+Webhook-Ereignisse mit bis zu 50 Einträgen.
+
+</ParamField>
+
+<ParamField body="live_sync" param-type="boolean">
+
+Gibt an, ob die Live-Synchronisierung aktiviert ist.
+
+</ParamField>
+
+<ParamField body="no_auto_complete" param-type="boolean">
+
+Gibt an, ob der automatische Abschluss deaktiviert ist.
+
+</ParamField>
+
+<ParamField body="enrollment" param-type="object">
+
+Einstellungen für die Aufnahme von Kontakten beim Erstellen der Kampagne.
+
+</ParamField>
+
+<ParamField body="enrollment.mode" param-type="string" required="true" enum="all_eligible,delta,none">
+
+Aufnahmemodus. Erforderlich, wenn `enrollment` angegeben wird.
+
+</ParamField>
+
+<ParamField body="enrollment.not_yet_dialed" param-type="boolean">
+
+Filter für Kontakte, die noch nicht angerufen wurden.
+
+</ParamField>
+
+<ParamField body="enrollment.added_after" param-type="string">
+
+Filter nach Datum und Uhrzeit im ISO-8601-Format.
+
+</ParamField>
+
+<ParamField body="enrollment.import_batch_ids" param-type="string[]">
+
+Bis zu 100 UUIDs von Import-Batches.
+
+</ParamField>
+
+<ParamField body="enrollment.search" param-type="string">
+
+Suchfilter mit bis zu 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="enrollment.lead_status" param-type="string">
+
+Filter für den Lead-Status mit bis zu 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="enrollment.max_to_add" param-type="integer">
+
+Maximale Anzahl hinzuzufügender Kontakte, von 1 bis 100.000.
+
+</ParamField>
+
+## Kampagne abrufen
+
+`GET /api/v1/campaigns/{id}` erfordert den Scope `campaigns:read`. Der Endpunkt gibt HTTP 200 mit dem Campaign-Objekt zurück oder HTTP 404 mit `not_found`, wenn die Kampagne nicht im Workspace vorhanden ist.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+## Kampagne aktualisieren
+
+`PATCH /api/v1/campaigns/{id}` erfordert den Scope `campaigns:write`. Der Endpunkt gibt HTTP 200 mit dem aktualisierten Campaign-Objekt zurück und kann `warning` enthalten.
+
+Der Body muss mindestens ein Feld enthalten. `status` wird nicht akzeptiert; verwenden Sie eine Lebenszyklus-Aktion, um den Status zu ändern. Unbekannte Felder und ein leerer Body geben HTTP 400 mit `invalid_request` zurück. Eine nicht verfügbare Kampagne gibt HTTP 404 mit `not_found` zurück; eine gesperrte oder konfliktbehaftete Aktualisierung kann HTTP 409 mit `conflict` zurückgeben.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+### Body-Parameter
+
+Alle Felder für die Aktualisierung sind optional. Anders als beim Erstellen werden `assistant_id` und `enrollment` bei einer Aktualisierung nicht akzeptiert.
+
+<ParamField body="name" param-type="string">
+
+Name der Kampagne mit 1 bis 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="description" param-type="string | null">
+
+Beschreibung mit bis zu 2.000 Zeichen.
+
+</ParamField>
+
+<ParamField body="from_number_ids" param-type="string[]">
+
+Bis zu 50 UUIDs von Absenderrufnummern.
+
+</ParamField>
+
+<ParamField body="scheduled_start_at" param-type="string | null">
+
+Geplanter Start als Datum und Uhrzeit im ISO-8601-Format.
+
+</ParamField>
+
+<ParamField body="scheduled_end_at" param-type="string | null">
+
+Geplantes Ende als Datum und Uhrzeit im ISO-8601-Format.
+
+</ParamField>
+
+<ParamField body="days_of_week" param-type="integer[] | null">
+
+Tageszahlen von 1 bis 7. Geben Sie mindestens einen Tag oder `null` an.
+
+</ParamField>
+
+<ParamField body="day_windows" param-type="object | null">
+
+Zuordnung von Tagesfenstern mit Paaren von Zeichenketten.
+
+</ParamField>
+
+<ParamField body="call_window_start" param-type="string">
+
+Beginn des Anruffensters.
+
+</ParamField>
+
+<ParamField body="call_window_end" param-type="string">
+
+Ende des Anruffensters.
+
+</ParamField>
+
+<ParamField body="call_window_timezone" param-type="string">
+
+Zeitzone des Anruffensters mit bis zu 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="max_concurrent_calls" param-type="number">
+
+Maximale Anzahl gleichzeitiger Anrufe.
+
+</ParamField>
+
+<ParamField body="max_attempts_per_contact" param-type="number">
+
+Maximale Anzahl von Versuchen pro Kontakt.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes" param-type="number">
+
+Verzögerung zwischen Wiederholungsversuchen in Minuten.
+
+</ParamField>
+
+<ParamField body="settings" param-type="object">
+
+Kampagneneinstellungen.
+
+</ParamField>
+
+<ParamField body="voicemail_drop_message" param-type="string | null">
+
+Mailbox-Nachricht mit bis zu 4.000 Zeichen.
+
+</ParamField>
+
+<ParamField body="voicemail_detection_enabled" param-type="boolean | null">
+
+Gibt an, ob die Mailbox-Erkennung aktiviert ist.
+
+</ParamField>
+
+<ParamField body="voicemail_action" param-type="string | null" enum="leave_message,hangup">
+
+Aktion bei Erkennung einer Mailbox.
+
+</ParamField>
+
+<ParamField body="voicemail_message_attempts" param-type="number[] | null">
+
+Versuche, bei denen eine Mailbox-Nachricht hinterlassen wird.
+
+</ParamField>
+
+<ParamField body="unavailable_action" param-type="string | null" enum="retry,fail">
+
+Aktion bei Nichterreichbarkeit.
+
+</ParamField>
+
+<ParamField body="voicemail_detection_config" param-type="object | null">
+
+Konfiguration der Mailbox-Erkennung.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes_no_answer" param-type="number">
+
+Verzögerung vor einem Wiederholungsversuch bei fehlender Antwort, in Minuten.
+
+</ParamField>
+
+<ParamField body="max_call_duration_minutes" param-type="number">
+
+Maximale Anrufdauer in Minuten.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes_busy" param-type="number">
+
+Verzögerung vor einem Wiederholungsversuch bei besetzter Leitung, in Minuten.
+
+</ParamField>
+
+<ParamField body="retry_delay_minutes_error" param-type="number">
+
+Verzögerung vor einem Wiederholungsversuch nach einem Fehler, in Minuten.
+
+</ParamField>
+
+<ParamField body="retry_on_error" param-type="boolean">
+
+Gibt an, ob nach einem Fehler ein Wiederholungsversuch erfolgt.
+
+</ParamField>
+
+<ParamField body="use_contact_timezone_for_call_window" param-type="boolean">
+
+Gibt an, ob für das Anruffenster die Zeitzone des Kontakts verwendet wird.
+
+</ParamField>
+
+<ParamField body="retry_backoff_mode" param-type="string" enum="fixed,exponential">
+
+Modus für die Verzögerung zwischen Wiederholungsversuchen.
+
+</ParamField>
+
+<ParamField body="retry_backoff_multiplier" param-type="number">
+
+Multiplikator für die Verzögerung zwischen Wiederholungsversuchen.
+
+</ParamField>
+
+<ParamField body="retry_backoff_max_minutes" param-type="number">
+
+Maximale Verzögerung zwischen Wiederholungsversuchen in Minuten.
+
+</ParamField>
+
+<ParamField body="max_attempts_no_answer" param-type="number | null">
+
+Maximale Anzahl von Versuchen bei fehlender Antwort.
+
+</ParamField>
+
+<ParamField body="max_attempts_busy" param-type="number | null">
+
+Maximale Anzahl von Versuchen bei besetzter Leitung.
+
+</ParamField>
+
+<ParamField body="max_attempts_error" param-type="number | null">
+
+Maximale Anzahl von Versuchen nach einem Fehler.
+
+</ParamField>
+
+<ParamField body="no_auto_complete" param-type="boolean">
+
+Gibt an, ob der automatische Abschluss deaktiviert ist.
+
+</ParamField>
+
+<ParamField body="live_sync" param-type="boolean">
+
+Gibt an, ob die Live-Synchronisierung aktiviert ist.
+
+</ParamField>
+
+<ParamField body="webhook_enabled" param-type="boolean">
+
+Gibt an, ob der Kampagnen-Webhook aktiviert ist.
+
+</ParamField>
+
+<ParamField body="webhook_url" param-type="string">
+
+Webhook-URL mit bis zu 2.000 Zeichen.
+
+</ParamField>
+
+<ParamField body="webhook_secret" param-type="string">
+
+Webhook-Secret mit bis zu 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="webhook_events" param-type="string[]">
+
+Bis zu 50 Webhook-Ereignisse mit jeweils bis zu 64 Zeichen.
+
+</ParamField>
+
+## Lebenszyklus-Aktionen für Kampagnen
+
+Lebenszyklus-Aktionen erfordern den Scope `campaigns:write` und einen `Idempotency-Key`-Header. Sie benötigen keinen Anfrage-Body und geben HTTP 200 mit dem aktualisierten Campaign-Objekt zurück. Wenn das aktualisierte Objekt nicht gelesen werden kann, enthält die Antwort `id` und `status`.
+
+Die zulässigen Aktionen hängen vom aktuellen Status ab:
+
+| Aktueller Status | Zulässige Aktionen |
+| --- | --- |
+| `draft` | Starten, abbrechen |
+| `scheduled` | Starten, pausieren, abbrechen |
+| `running` | Pausieren, abbrechen |
+| `paused` | Fortsetzen, starten, abbrechen |
+| `completed` | Keine |
+| `cancelled` | Keine |
+
+### Fehler bei Aktionen
+
+| HTTP-Status | Code | Bedingung |
+| --- | --- | --- |
+| 400 | `invalid_request` | Das Starten oder Fortsetzen kann nicht erfolgen, weil die Kampagnen- oder Anrufkonfiguration ungültig ist. |
+| 404 | `not_found` | Die Kampagne oder ihr Assistent wurde nicht gefunden. |
+| 409 | `invalid_state` | Der aktuelle Kampagnenstatus lässt die Aktion nicht zu. |
+| 409 | `conflict` | Das Starten oder Fortsetzen steht im Konflikt mit einer anderen aktiven Kampagne oder der Konfiguration des Assistenten. |
+| 422 | `verification_required` | Der Eigentümer des Workspace ist nicht verifiziert. Diese Prüfung gilt für alle vier Aktionen. |
+| 422 | `insufficient_credits` | Für das Starten oder Fortsetzen werden weitere Guthaben benötigt. |
+| 422 | `invalid_state` | Das Starten oder Fortsetzen kann aufgrund des Zustands des Assistenten nicht erfolgen. |
+| 500 | `internal_error` | Die Aktion konnte nicht abgeschlossen werden. |
+
+## Kampagne starten
+
+`POST /api/v1/campaigns/{id}/start` ändert den Kampagnenstatus auf `running`.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+## Kampagne pausieren
+
+`POST /api/v1/campaigns/{id}/pause` ändert den Kampagnenstatus auf `paused`.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+## Kampagne fortsetzen
+
+`POST /api/v1/campaigns/{id}/resume` ändert den Kampagnenstatus auf `running`.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+## Kampagne abbrechen
+
+`POST /api/v1/campaigns/{id}/cancel` ändert den Kampagnenstatus auf `cancelled`.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+## Kampagnenkontakte auflisten
+
+`GET /api/v1/campaigns/{id}/contacts` erfordert den Scope `campaigns:read`. Der Endpunkt gibt HTTP 200 mit Campaign-Contact-Objekten und einem Cursor für die nächste Seite zurück.
+
+Ein ungültiger Cursor, Status oder ein ungültiges Ergebnis gibt HTTP 400 mit `invalid_request` zurück. Eine Kampagne außerhalb des Workspace gibt HTTP 404 mit `not_found` zurück.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+### Abfrageparameter
+
+<ParamField query="status" param-type="string" enum="pending,queued,calling,completed,skipped,failed">
+
+Filtert nach dem Status der Aufnahme.
+
+</ParamField>
+
+<ParamField query="outcome" param-type="string" enum="answered,voicemail,no_answer,busy,invalid_number,declined,do_not_call,error">
+
+Filtert nach dem Anrufergebnis.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer">
+
+Maximale Anzahl der Ergebnisse pro Seite. Der Standardwert ist 25, der Höchstwert ist 100. Nicht numerische Werte und Werte unter 1 verwenden den Standardwert.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Opaker Cursor aus einer vorherigen Seite.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Campaign-Contact-Objekte.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor für die nächste Seite oder `null`, wenn keine weitere Seite vorhanden ist.
+
+</ResponseField>
+
+## Kontakte zu einer Kampagne hinzufügen
+
+`POST /api/v1/campaigns/{id}/contacts` erfordert den Scope `campaigns:write` und einen `Idempotency-Key`-Header. Der Endpunkt gibt HTTP 200 mit einem Bericht pro Eintrag zurück, nicht HTTP 201.
+
+Geben Sie mindestens eines der Felder `contact_ids` oder `contacts` an. Die Gesamtzahl der Einträge darf 1.000 nicht überschreiten. Eine ungültige Anfrage gibt HTTP 400 mit `invalid_request` zurück.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="contact_ids" param-type="string[]">
+
+Bis zu 1.000 UUIDs bestehender Kontakte.
+
+</ParamField>
+
+<ParamField body="contacts" param-type="object[]">
+
+Kontakte, die anhand ihrer Telefonnummer hinzugefügt werden.
+
+</ParamField>
+
+<ParamField body="contacts[].phone" param-type="string" required="true">
+
+Telefonnummer mit 1 bis 40 Zeichen.
+
+</ParamField>
+
+<ParamField body="contacts[].name" param-type="string | null">
+
+Name des Kontakts mit bis zu 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="contacts[].variables" param-type="object | null">
+
+Variablen, die dem Kontakt zugeordnet sind.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="added" field-type="number">
+
+Anzahl der hinzugefügten Kontakte.
+
+</ResponseField>
+
+<ResponseField name="total" field-type="number">
+
+Gesamtzahl der verarbeiteten Einträge.
+
+</ResponseField>
+
+<ResponseField name="results" field-type="array">
+
+Ergebnisse der Aufnahme pro Eintrag.
+
+</ResponseField>
+
+<ResponseField name="results[].contact_id">
+
+Kontakt-ID des Eintrags.
+
+</ResponseField>
+
+<ResponseField name="results[].phone">
+
+Telefonnummer des Eintrags.
+
+</ResponseField>
+
+<ResponseField name="results[].result">
+
+Einer der Werte `added`, `already_in_campaign`, `invalid_phone`, `do_not_call`, `not_found`, `no_phone` oder `failed`.
+
+</ResponseField>
+
+## Kontakt aus einer Kampagne entfernen
+
+`DELETE /api/v1/campaigns/{id}/contacts/{contact_id}` erfordert den Scope `campaigns:write`. Eine erfolgreiche Anfrage gibt HTTP 204 ohne Antwort-Body zurück. Der Kontaktdatensatz selbst wird nicht gelöscht.
+
+Die Anfrage gibt HTTP 404 mit `not_found` zurück, wenn die Kampagne oder die Aufnahme im Workspace nicht gefunden wird. Sie gibt HTTP 409 mit `invalid_state` zurück, wenn die Aufnahme bereits in die Warteschlange gestellt oder angerufen wurde oder während der Verarbeitung der Anfrage aufgenommen wird.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Kampagne.
+
+</ParamField>
+
+<ParamField path="contact_id" param-type="string" required="true">
+
+UUID des Kontakts, der aus der Kampagne entfernt werden soll.
+
+</ParamField>

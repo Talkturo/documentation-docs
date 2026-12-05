@@ -303,6 +303,100 @@ curl -X DELETE "https://api.talkturo.com/api/api-keys/key_01hxyb8r2m4q6s7t9v1w3z
 Kennung des API-Schlüssels, den Sie widerrufen möchten.
 </ParamField>
 
+## API-Schlüssel testen
+
+Prüfen Sie, ob die Zugangsdaten einer Integration authentifiziert werden und welche Authentifizierungsmethode, welchen Workspace und welchen Benutzer sie zuordnen. `GET /api/test-api-key` wird unter `https://app.talkturo.com` außerhalb von `/api/v1` bereitgestellt.
+
+Authentifizieren Sie sich mit einem Browser-Session-Cookie oder einem Bearer-Token im `Authorization`-Header. Das Bearer-Token kann ein Session-Token der Desktop-App oder ein API-Schlüssel sein, der mit `tk_` beginnt. Für ein Bearer-Session-Token ist `accountSlug` erforderlich; bei einem Browser-Session-Cookie wird `teamId` oder `accountSlug` akzeptiert.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/test-api-key" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "success": true,
+  "message": "Authentication successful!",
+  "authMethod": "API Key",
+  "accountId": "9d12c4d8-4cbf-4a20-b8a2-4a3fe1d94b55",
+  "userId": null,
+  "apiKeyId": "de334d7b-bdc1-452e-93ae-2f765db452b0",
+  "timestamp": "2026-02-18T10:15:00.000Z"
+}
+```
+
+</Response>
+
+### Abfrageparameter
+
+<ParamField query="accountSlug" param-type="string" required="false">
+Slug des Workspaces. Für ein Bearer-Session-Token erforderlich; bei einem Browser-Session-Cookie akzeptiert.
+</ParamField>
+
+<ParamField query="teamId" param-type="string" required="false">
+Workspace-ID, die bei einem Browser-Session-Cookie als Alternative zu `accountSlug` akzeptiert wird.
+</ParamField>
+
+### Header-Parameter
+
+<ParamField header="Authorization" param-type="string" required="false">
+Bearer-API-Schlüssel oder Session-Token der Desktop-App. Lassen Sie den Header weg, um sich mit einem Browser-Session-Cookie zu authentifizieren.
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="success" field-type="boolean" required="true">
+Gibt an, ob die Authentifizierung erfolgreich war.
+</ResponseField>
+
+<ResponseField name="message" field-type="string" required="true">
+Statusmeldung zur Authentifizierung.
+</ResponseField>
+
+<ResponseField name="authMethod" field-type="string" required="true">
+`API Key` für die Authentifizierung mit einem API-Schlüssel oder `Session Token` für die Session-Authentifizierung.
+</ResponseField>
+
+<ResponseField name="accountId" field-type="string" required="true">
+ID des Workspaces, der den Zugangsdaten zugeordnet ist.
+</ResponseField>
+
+<ResponseField name="userId" field-type="string | null" required="true">
+ID des authentifizierten Benutzers oder `null` bei der Authentifizierung mit einem API-Schlüssel.
+</ResponseField>
+
+<ResponseField name="apiKeyId" field-type="string | null" required="true">
+ID des authentifizierten API-Schlüssels oder `null` bei der Session-Authentifizierung.
+</ResponseField>
+
+<ResponseField name="timestamp" field-type="string" required="true">
+Zeitpunkt der Antwort als ISO-8601-UTC-Zeitstempel.
+</ResponseField>
+
+Bei erfolgreicher Authentifizierung mit einem API-Schlüssel enthält die Antwort außerdem den Header `X-Request-Id`.
+
+### Fehler
+
+Fehler werden als flaches JSON-Objekt mit einem einzelnen String-Feld `error` zurückgegeben, nicht im Fehlerformat von `/api/v1`.
+
+| Statuscode | Fehlermeldung | Ursache |
+| --- | --- | --- |
+| 400 | `Account slug required` | Ein Bearer-Session-Token wurde ohne `accountSlug` angegeben. |
+| 400 | `teamId or accountSlug query parameter or body field required` | Eine Browser-Session wurde ohne `teamId` oder `accountSlug` angegeben. |
+| 401 | `Invalid API key` | Der API-Schlüssel ist ungültig. |
+| 401 | `Invalid session token` | Das Bearer-Session-Token ist ungültig. |
+| 401 | `Unauthorized` | Die Browser-Session ist ungültig oder fehlt. |
+| 403 | `Access denied` | Der authentifizierte Benutzer ist kein Mitglied des Workspaces. |
+| 404 | `Account not found` | Der Workspace-Slug kann keinem Konto zugeordnet werden. |
+
 ## Hinweise zu Berechtigungen
 
 Berechtigungen steuern, was ein API-Schlüssel tun darf und wie häufig er verwendet werden kann. Jeder Schlüssel unterstützt `scopes` und `rate_limit_per_hour`.
@@ -317,3 +411,5 @@ Berechtigungen steuern, was ein API-Schlüssel tun darf und wie häufig er verwe
 Vergeben Sie den kleinstmöglichen Scope-Satz für jede Integration. Wenn ein Dienst nur Assistenten lesen oder schreiben muss, beschränken Sie den Schlüssel auf die benötigten Scopes, statt globalen Zugriff zu gewähren.
 
 </Callout>
+
+Die für `/api/v1`-Routen erforderlichen Scopes finden Sie in der Gruppe „Öffentliche API v1“.

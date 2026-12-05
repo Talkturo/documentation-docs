@@ -1,0 +1,295 @@
+---
+title: Assistenten
+description: Listen Sie Talkturo-Assistenten über die v1-API auf, erstellen und aktualisieren Sie sie und rufen Sie einzelne Assistenten ab.
+---
+
+## Assistant-Objekt
+
+Eine Assistant-Antwort enthält Einstellungen für einen Talkturo-Sprachassistenten. Leere Werte werden als `null` zurückgegeben. Das `webhook_secret` wird nicht zurückgegeben; `webhook_secret_set` gibt an, ob ein Secret konfiguriert ist.
+
+<ResponseField name="id" field-type="string">
+UUID des Assistenten.
+</ResponseField>
+
+<ResponseField name="account_id" field-type="string | null">
+ID des Workspace, dem der Assistent gehört.
+</ResponseField>
+
+<ResponseField name="name" field-type="string">
+Name des Assistenten.
+</ResponseField>
+
+<ResponseField name="type" field-type="string | null">
+Typ des Assistenten.
+</ResponseField>
+
+<ResponseField name="model" field-type="string">
+Modell, das der Assistent verwendet.
+</ResponseField>
+
+<ResponseField name="model_type" field-type="string | null">
+Modelltyp.
+</ResponseField>
+
+<ResponseField name="provider" field-type="string | null">
+Modellanbieter.
+</ResponseField>
+
+<ResponseField name="system_prompt" field-type="string | null">
+System-Prompt.
+</ResponseField>
+
+<ResponseField name="first_message" field-type="string | null">
+Erste Nachricht.
+</ResponseField>
+
+<ResponseField name="inbound_first_message" field-type="string | null">
+Erste Nachricht für eingehende Anrufe.
+</ResponseField>
+
+<ResponseField name="inbound_enabled" field-type="boolean | null">
+Gibt an, ob eingehende Anrufe aktiviert sind.
+</ResponseField>
+
+<ResponseField name="outbound_enabled" field-type="boolean | null">
+Gibt an, ob ausgehende Anrufe aktiviert sind.
+</ResponseField>
+
+<ResponseField name="features" field-type="array of strings">
+Funktionen des Assistenten.
+</ResponseField>
+
+<ResponseField name="backchanneling" field-type="boolean | null">
+Backchanneling-Einstellung.
+</ResponseField>
+
+<ResponseField name="background_noise" field-type="string | null">
+Einstellung für Hintergrundgeräusche.
+</ResponseField>
+
+<ResponseField name="client_message" field-type="string | null">
+Einstellung für Client-Nachrichten.
+</ResponseField>
+
+<ResponseField name="custom_functions" field-type="string | null">
+Einstellung für benutzerdefinierte Funktionen.
+</ResponseField>
+
+<ResponseField name="fullstop_injection" field-type="boolean | null">
+Einstellung für das Einfügen von Satzpunkten.
+</ResponseField>
+
+<ResponseField name="hipaa_compliance" field-type="boolean | null">
+Einstellung für die HIPAA-Konformität.
+</ResponseField>
+
+<ResponseField name="interruption_threshold" field-type="number | null">
+Schwellenwert für Unterbrechungen.
+</ResponseField>
+
+<ResponseField name="llm_request_delay" field-type="number | null">
+Verzögerung für LLM-Anfragen.
+</ResponseField>
+
+<ResponseField name="max_tokens" field-type="number | null">
+Einstellung für die maximale Anzahl von Tokens.
+</ResponseField>
+
+<ResponseField name="min_chars" field-type="number | null">
+Einstellung für die minimale Anzahl von Zeichen.
+</ResponseField>
+
+<ResponseField name="noise_suppression" field-type="boolean | null">
+Einstellung für die Geräuschunterdrückung.
+</ResponseField>
+
+<ResponseField name="predefined_functions" field-type="JSON | null">
+Einstellung für vordefinierte Funktionen.
+</ResponseField>
+
+<ResponseField name="recording_enabled" field-type="boolean | null">
+Gibt an, ob die Aufzeichnung aktiviert ist.
+</ResponseField>
+
+<ResponseField name="response_delay" field-type="number | null">
+Einstellung für die Antwortverzögerung.
+</ResponseField>
+
+<ResponseField name="server_message" field-type="string | null">
+Einstellung für Server-Nachrichten.
+</ResponseField>
+
+<ResponseField name="server_url" field-type="string | null">
+Server-URL.
+</ResponseField>
+
+<ResponseField name="silence_timeout" field-type="number | null">
+Einstellung für das Timeout bei Stille.
+</ResponseField>
+
+<ResponseField name="speed" field-type="number | null">
+Einstellung für die Geschwindigkeit.
+</ResponseField>
+
+<ResponseField name="temperature" field-type="number | null">
+Temperatur des Modells.
+</ResponseField>
+
+<ResponseField name="transcriptor_language" field-type="string | null">
+Sprache der Transkription.
+</ResponseField>
+
+<ResponseField name="transcriptor_model" field-type="string | null">
+Transkriptionsmodell.
+</ResponseField>
+
+<ResponseField name="transcriptor_provider" field-type="string | null">
+Transkriptionsanbieter.
+</ResponseField>
+
+<ResponseField name="voice_provider" field-type="string | null">
+Stimmanbieter.
+</ResponseField>
+
+<ResponseField name="voice_type" field-type="string | null">
+Stimmtyp.
+</ResponseField>
+
+<ResponseField name="voicemail_message" field-type="string | null">
+Voicemail-Nachricht.
+</ResponseField>
+
+<ResponseField name="webhook_secret_set" field-type="boolean">
+Gibt an, ob ein Webhook-Secret konfiguriert ist.
+</ResponseField>
+
+Informationen zur Authentifizierung, zum Listenformat und zur Paginierung, zum Fehlerformat und zur Idempotenz von Erstellungsanfragen finden Sie in der [Übersicht der öffentlichen API](/de/api-reference/v1-overview). Anfragen können `401 unauthorized`, `403 missing_scope`, `429 rate_limited` oder `500 internal_error` zurückgeben; eine Assistant-ID aus einem anderen Workspace gibt `404 not_found` zurück.
+
+Die v1-API bietet keinen Endpunkt zum Löschen von Assistenten.
+
+## Assistenten auflisten
+
+Rufen Sie Assistenten im Workspace mit `GET /api/v1/assistants` ab. Der Scope `assistants:read` ist erforderlich. Eine erfolgreiche Anfrage gibt `200` mit einem Array von Assistant-Objekten und `next_cursor` zurück.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/assistants?limit=25" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Abfrageparameter
+
+<ParamField query="search" param-type="string">
+Filtert Assistenten nach Name. Maximal 200 Zeichen.
+</ParamField>
+
+<ParamField query="inbound_enabled" param-type="string" enum="true,false">
+Filtert danach, ob eingehende Anrufe aktiviert sind.
+</ParamField>
+
+<ParamField query="outbound_enabled" param-type="string" enum="true,false">
+Filtert danach, ob ausgehende Anrufe aktiviert sind.
+</ParamField>
+
+<ParamField query="limit" param-type="string">
+Maximale Anzahl der zurückzugebenden Assistenten. Der Standardwert ist 25, der Höchstwert ist 100. Ein nicht numerischer Wert oder ein Wert unter 1 verwendet den Standardwert.
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+Opaker Cursor aus einer vorherigen Antwort.
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+Assistant-Objekte für die aktuelle Seite.
+</ResponseField>
+
+<ResponseField name="next_cursor" field-type="string | null">
+Cursor für die nächste Seite oder `null`, wenn keine weitere Seite verfügbar ist.
+</ResponseField>
+
+Ein ungültiger Cursor gibt `400 invalid_request` zurück.
+
+## Assistenten erstellen
+
+Erstellen Sie einen Assistenten mit `POST /api/v1/assistants`. Der Scope `assistants:write` und ein `Idempotency-Key`-Header sind erforderlich. Eine erfolgreiche Anfrage gibt `201` mit dem Assistant-Objekt und einem `Location`-Header zurück, der `/api/v1/assistants/{id}` enthält.
+
+### Header-Parameter
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+Schlüssel für die sichere Wiederholung der Erstellungsanfrage.
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="name" param-type="string" required="true">
+Name des Assistenten. Muss 1 bis 200 Zeichen enthalten.
+</ParamField>
+
+<ParamField body="template_id" param-type="string" required="false">
+Template-Kennung. Maximal 64 Zeichen. Der `type` des Assistenten wird aus diesem Wert gesetzt.
+</ParamField>
+
+<ParamField body="group_id" param-type="string" required="false">
+UUID der Gruppe für den Assistenten.
+</ParamField>
+
+### Antwortfelder
+
+Der Antwort-Body ist ein [Assistant-Objekt](#assistant-objekt).
+
+Ein ungültiger Body oder eine ungültige Gruppe gibt `400 invalid_request` zurück. Ein fehlender Idempotenzschlüssel gibt `400 idempotency_key_required` zurück; die Wiederverwendung mit einem anderen Body gibt `409 idempotency_key_reused` zurück und eine gleichzeitige Anfrage kann `409 conflict` zurückgeben.
+
+## Assistenten abrufen
+
+Rufen Sie einen Assistenten mit `GET /api/v1/assistants/{id}` ab. Der Scope `assistants:read` ist erforderlich. Eine erfolgreiche Anfrage gibt `200` mit dem Assistant-Objekt zurück.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+UUID des Assistenten.
+</ParamField>
+
+### Antwortfelder
+
+Der Antwort-Body ist ein [Assistant-Objekt](#assistant-objekt).
+
+Eine ungültige oder nicht verfügbare Assistant-ID gibt `404 not_found` zurück.
+
+## Assistenten aktualisieren
+
+Aktualisieren Sie einen Assistenten mit `PATCH /api/v1/assistants/{id}`. Der Scope `assistants:write` ist erforderlich. Eine erfolgreiche Anfrage gibt `200` mit dem aktualisierten Assistant-Objekt zurück.
+
+Der Body muss ein JSON-Objekt mit mindestens einer zu ändernden Einstellung sein. Schreibgeschützte Felder, darunter `id`, `account_id`, `group_id` und Zeitstempel, werden ohne Fehlermeldung entfernt. Das Webhook-Secret kann über diesen Endpunkt nicht gesetzt werden.
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+UUID des Assistenten.
+</ParamField>
+
+### Body-Parameter
+
+Geben Sie eine beliebige Auswahl der Assistant-Einstellungen an. Nach dem Entfernen schreibgeschützter Felder muss mindestens eine Einstellung verbleiben.
+
+### Antwortfelder
+
+Der Antwort-Body ist ein [Assistant-Objekt](#assistant-objekt).
+
+Eine ungültige oder nicht verfügbare Assistant-ID gibt `404 not_found` zurück. Ein ungültiger Body, ein Body ohne beschreibbare Felder oder ungültige Einstellungen geben `400 invalid_request` zurück.

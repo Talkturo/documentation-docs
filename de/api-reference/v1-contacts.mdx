@@ -1,0 +1,1099 @@
+---
+title: Kontakte und Gruppen
+description: Verwalten Sie Kontakte und Gruppen über die öffentliche Talkturo-API, durchsuchen und aktualisieren Sie Datensätze und ändern Sie Gruppenmitglieder.
+---
+
+## Kontaktobjekt
+
+Ein Kontakt repräsentiert eine Person in einem Workspace. Kontaktfelder sind in Antworten immer vorhanden; Felder ohne Wert enthalten, wo angegeben, `null`.
+
+<ResponseField name="id" field-type="string" required="true">
+
+UUID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="first_name" field-type="string | null" required="true">
+
+Vorname.
+
+</ResponseField>
+
+<ResponseField name="last_name" field-type="string | null" required="true">
+
+Nachname.
+
+</ResponseField>
+
+<ResponseField name="name" field-type="string | null" required="true">
+
+Vor- und Nachname zusammen oder `null`, wenn keiner der beiden vorhanden ist.
+
+</ResponseField>
+
+<ResponseField name="company_name" field-type="string | null" required="true">
+
+Unternehmensname als Freitext.
+
+</ResponseField>
+
+<ResponseField name="email" field-type="string | null" required="true">
+
+E-Mail-Adresse.
+
+</ResponseField>
+
+<ResponseField name="phone" field-type="string | null" required="true">
+
+Kanonische Telefonnummer im E.164-Format, die zum Anrufen und zur Deduplizierung beim Erstellen verwendet wird.
+
+</ResponseField>
+
+<ResponseField name="phone_raw" field-type="string | null" required="true">
+
+Telefonnummer wie eingegeben, wenn sie von der kanonischen Nummer abweicht.
+
+</ResponseField>
+
+<ResponseField name="phone_secondary" field-type="string | null" required="true">
+
+Sekundäre Telefonnummer.
+
+</ResponseField>
+
+<ResponseField name="job_title" field-type="string | null" required="true">
+
+Berufsbezeichnung.
+
+</ResponseField>
+
+<ResponseField name="lead_status" field-type="string | null" required="true">
+
+Lead-Status.
+
+</ResponseField>
+
+<ResponseField name="source" field-type="string | null" required="true">
+
+Quelle des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="timezone" field-type="string | null" required="true">
+
+IANA-Zeitzone, die verwendet wird, um Anrufe innerhalb des Tages des Kontakts zu halten.
+
+</ResponseField>
+
+<ResponseField name="preferred_contact_method" field-type="string | null" required="true">
+
+Bevorzugte Kontaktmethode.
+
+</ResponseField>
+
+<ResponseField name="do_not_call" field-type="boolean" required="true">
+
+Gibt an, ob der Kontakt nicht angerufen oder in eine Kampagne aufgenommen werden darf.
+
+</ResponseField>
+
+<ResponseField name="last_contacted_at" field-type="string | null" required="true">
+
+Zeitpunkt des letzten erfolgreichen Kontakts im ISO-8601-Format.
+
+</ResponseField>
+
+<ResponseField name="notes" field-type="string | null" required="true">
+
+Notizen zum Kontakt.
+
+</ResponseField>
+
+<ResponseField name="custom_fields" field-type="object" required="true">
+
+Im Workspace definierte Felder.
+
+</ResponseField>
+
+<ResponseField name="tags" field-type="array of strings" required="true">
+
+Tags des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="groups" field-type="array of objects" required="true">
+
+Gruppen, die den Kontakt enthalten. Jedes Objekt hat eine UUID in `id` und eine Zeichenkette oder `null` in `name`.
+
+</ResponseField>
+
+<ResponseField name="created_at" field-type="string" required="true">
+
+Erstellungszeitpunkt im ISO-8601-Format.
+
+</ResponseField>
+
+<ResponseField name="updated_at" field-type="string | null" required="true">
+
+Zeitpunkt der letzten Aktualisierung im ISO-8601-Format.
+
+</ResponseField>
+
+## Kontakte auflisten
+
+`GET /api/v1/contacts` erfordert den Scope `contacts:read`. Der Endpunkt durchsucht und filtert Kontakte im Workspace. Ein Kontakt, der mit einem anderen Kontakt zusammengeführt wurde, wird nicht separat aufgeführt.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/contacts?search=Anna&limit=25" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Abfrageparameter
+
+<ParamField query="search" param-type="string">
+
+Wörtlicher Suchtext für Vorname, Nachname, E-Mail-Adresse und Telefonnummer. Maximal 200 Zeichen. Kommas, `%` und `_` werden als Text und nicht als Platzhalter behandelt.
+
+</ParamField>
+
+<ParamField query="phone" param-type="string">
+
+Exakte Telefonnummer für den Abgleich mit der kanonischen E.164-Nummer. Maximal 40 Zeichen.
+
+</ParamField>
+
+<ParamField query="email" param-type="string">
+
+E-Mail-Filter. Maximal 320 Zeichen.
+
+</ParamField>
+
+<ParamField query="group_id" param-type="string">
+
+UUID einer Gruppe. Gibt nur Kontakte in dieser Gruppe zurück.
+
+</ParamField>
+
+<ParamField query="lead_status" param-type="string">
+
+Filter für den Lead-Status. Maximal 64 Zeichen.
+
+</ParamField>
+
+<ParamField query="do_not_call" param-type="string" enum="true,false">
+
+Filtert nach dem Anrufverbotsstatus. Lassen Sie den Parameter weg, um beide Werte einzuschließen.
+
+</ParamField>
+
+<ParamField query="has_phone" param-type="string" enum="true,false">
+
+Filtert danach, ob ein Kontakt eine Telefonnummer hat.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer">
+
+Seitengröße von 1 bis 100. Der Standardwert ist 25; ungültige Werte verwenden den Standardwert.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+`next_cursor` aus der vorherigen Seite.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array" required="true">
+
+Array von Kontaktobjekten.
+
+</ResponseField>
+
+<ResponseField name="next_cursor" field-type="string | null" required="true">
+
+Cursor für die nächste Seite oder `null` auf der letzten Seite.
+
+</ResponseField>
+
+Ein ungültiger Cursor gibt `400 invalid_request` zurück. Informationen zur Paginierung und zum gemeinsamen Fehlerformat finden Sie in der [Übersicht der öffentlichen API](/de/api-reference/v1-overview).
+
+## Kontakt erstellen
+
+`POST /api/v1/contacts` erfordert den Scope `contacts:write` und einen `Idempotency-Key`-Header. Die Telefonnummer wird normalisiert und zur Deduplizierung von Kontakten innerhalb des Workspace verwendet.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/contacts" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Idempotency-Key: 6f8b1c3e-7a2d-4f1b-9c44-2b7e5d0a1f93" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "first_name": "Anna",
+    "last_name": "Müller",
+    "phone": "+4915112345678",
+    "email": "anna.mueller@beispiel.test",
+    "company_name": "Beispiel GmbH",
+    "job_title": "Geschäftsführerin",
+    "lead_status": "new",
+    "timezone": "Europe/Berlin",
+    "preferred_contact_method": "phone",
+    "custom_fields": {"plan": "gold"},
+    "tags": ["messe-2026"]
+  }'
+```
+
+</Request>
+
+<Response tabs="201" default-tab="1">
+
+```json
+{
+  "id": "c3a9f1d2-5b7e-4a6c-9d38-2f1e8b4c7a05",
+  "first_name": "Anna",
+  "last_name": "Müller",
+  "name": "Anna Müller",
+  "company_name": "Beispiel GmbH",
+  "email": "anna.mueller@beispiel.test",
+  "phone": "+4915112345678",
+  "phone_raw": null,
+  "phone_secondary": null,
+  "job_title": "Geschäftsführerin",
+  "lead_status": "new",
+  "source": "api",
+  "timezone": "Europe/Berlin",
+  "preferred_contact_method": "phone",
+  "do_not_call": false,
+  "last_contacted_at": null,
+  "notes": null,
+  "custom_fields": {"plan": "gold"},
+  "tags": ["messe-2026"],
+  "groups": [
+    {"id": "f869aed2-12fe-46c3-9845-1ffbaa3aa010", "name": "Standard"}
+  ],
+  "created_at": "2026-11-23T10:15:00.000Z",
+  "updated_at": null,
+  "existing": false
+}
+```
+
+</Response>
+
+Ein neuer Kontakt gibt `201 Created` und einen `Location`-Header mit `/api/v1/contacts/{id}` zurück. Wenn der Workspace bereits die normalisierte Nummer enthält, führt Talkturo die angegebenen Felder mit diesem Kontakt zusammen und gibt `200` mit `existing: true` zurück.
+
+### Header-Parameter
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+
+Schlüssel für sichere Wiederholungen der Anfrage. Verwenden Sie 1 bis 100 Buchstaben, Ziffern, Doppelpunkte, Unterstriche, Punkte oder Bindestriche.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="first_name" param-type="string" required="true">
+
+Vorname mit 1 bis 100 Zeichen.
+
+</ParamField>
+
+<ParamField body="last_name" param-type="string" required="true">
+
+Nachname mit 1 bis 100 Zeichen.
+
+</ParamField>
+
+<ParamField body="phone" param-type="string" required="true">
+
+Telefonnummer im E.164-Format mit Ländervorwahl und 1 bis 40 Zeichen.
+
+</ParamField>
+
+<ParamField body="email" param-type="string | null">
+
+E-Mail-Adresse. Maximal 320 Zeichen.
+
+</ParamField>
+
+<ParamField body="phone_secondary" param-type="string | null">
+
+Sekundäre Telefonnummer. Maximal 40 Zeichen.
+
+</ParamField>
+
+<ParamField body="job_title" param-type="string | null">
+
+Berufsbezeichnung. Maximal 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="company_name" param-type="string | null">
+
+Unternehmensname. Maximal 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="lead_status" param-type="string | null">
+
+Lead-Status. Maximal 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="source" param-type="string | null">
+
+Quelle des Kontakts. Maximal 64 Zeichen. Ein nicht erkannter Wert wird als `api` gespeichert und als Tag beibehalten.
+
+</ParamField>
+
+<ParamField body="timezone" param-type="string | null">
+
+Zeitzone des Kontakts. Maximal 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="preferred_contact_method" param-type="string | null">
+
+Bevorzugte Kontaktmethode. Maximal 32 Zeichen.
+
+</ParamField>
+
+<ParamField body="do_not_call" param-type="boolean | null">
+
+Gibt an, ob der Kontakt nicht angerufen werden darf. `null` wird als `false` gespeichert.
+
+</ParamField>
+
+<ParamField body="notes" param-type="string | null">
+
+Notizen. Maximal 10.000 Zeichen.
+
+</ParamField>
+
+<ParamField body="custom_fields" param-type="object | null">
+
+Im Workspace definierte Felder.
+
+</ParamField>
+
+<ParamField body="tags" param-type="array of strings | null">
+
+Bis zu 50 Tags mit jeweils maximal 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="group_id" param-type="string | null">
+
+UUID der Gruppe für den Kontakt. Wenn der Parameter weggelassen wird, verwendet Talkturo die Standardgruppe des Workspace.
+
+</ParamField>
+
+<ParamField body="campaign_id" param-type="string | null">
+
+UUID einer Kampagne im Workspace. Talkturo versucht außerdem, den Kontakt in die Kampagne aufzunehmen. Die Kampagne muss noch Kontakte annehmen und die Identitätsprüfung des Workspace muss abgeschlossen sein. Wenn die Aufnahme fehlschlägt, wird der Kontakt dennoch erstellt und die Antwort enthält eine Warnung.
+
+</ParamField>
+
+<ParamField body="campaign_priority" param-type="integer | null">
+
+Priorität der Kampagnenaufnahme von 0 bis 99.
+
+</ParamField>
+
+### Antwortfelder
+
+Die Antwort enthält das [Kontaktobjekt](#kontaktobjekt) und die folgenden Felder:
+
+<ResponseField name="existing" field-type="boolean" required="true">
+
+`false` für einen neuen Kontakt; `true`, wenn die angegebenen Felder mit einem bestehenden Kontakt zusammengeführt wurden.
+
+</ResponseField>
+
+<ResponseField name="campaign_enrollment" field-type="object">
+
+Ergebnis der Kampagnenaufnahme, nur vorhanden, wenn `campaign_id` angegeben wurde.
+
+</ResponseField>
+
+<ResponseField name="warning" field-type="string">
+
+Grund, aus dem die Kampagnenaufnahme nicht abgeschlossen wurde.
+
+</ResponseField>
+
+Eine ungültige Telefonnummer oder Gruppen-ID gibt `400 invalid_request` zurück. Ein fehlender Idempotenzschlüssel gibt `400 idempotency_key_required` zurück; die Wiederverwendung eines Schlüssels mit einem anderen Body gibt `409 idempotency_key_reused` zurück. Eine Wiederholung mit demselben Schlüssel und Body gibt die erste Antwort mit `Idempotent-Replayed: true` zurück, ohne die Aktion erneut auszuführen. Informationen zu Idempotenzregeln finden Sie in der [Übersicht der öffentlichen API](/de/api-reference/v1-overview).
+
+## Kontakt abrufen
+
+`GET /api/v1/contacts/{id}` erfordert den Scope `contacts:read`.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/contacts/c3a9f1d2-5b7e-4a6c-9d38-2f1e8b4c7a05" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "id": "c3a9f1d2-5b7e-4a6c-9d38-2f1e8b4c7a05",
+  "first_name": "Anna",
+  "last_name": "Müller",
+  "name": "Anna Müller",
+  "company_name": "Beispiel GmbH",
+  "email": "anna.mueller@beispiel.test",
+  "phone": "+4915112345678",
+  "phone_raw": null,
+  "phone_secondary": null,
+  "job_title": "Geschäftsführerin",
+  "lead_status": "new",
+  "source": "api",
+  "timezone": "Europe/Berlin",
+  "preferred_contact_method": "phone",
+  "do_not_call": false,
+  "last_contacted_at": null,
+  "notes": null,
+  "custom_fields": {"plan": "gold"},
+  "tags": ["messe-2026"],
+  "groups": [
+    {"id": "f869aed2-12fe-46c3-9845-1ffbaa3aa010", "name": "Standard"}
+  ],
+  "created_at": "2026-11-23T10:15:00.000Z",
+  "updated_at": null
+}
+```
+
+</Response>
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Kontakts.
+
+</ParamField>
+
+### Antwortfelder
+
+Die `200`-Antwort ist ein [Kontaktobjekt](#kontaktobjekt). Ein fehlender Kontakt oder ein Kontakt in einem anderen Workspace gibt `404 not_found` zurück.
+
+## Kontakt aktualisieren
+
+`PATCH /api/v1/contacts/{id}` erfordert den Scope `contacts:write`. Geben Sie mindestens eine erkannte Eigenschaft an. Nur die angegebenen Felder werden geändert.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X PATCH "https://app.talkturo.com/api/v1/contacts/c3a9f1d2-5b7e-4a6c-9d38-2f1e8b4c7a05" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"lead_status": "new"}'
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "id": "c3a9f1d2-5b7e-4a6c-9d38-2f1e8b4c7a05",
+  "first_name": "Anna",
+  "last_name": "Müller",
+  "name": "Anna Müller",
+  "company_name": "Beispiel GmbH",
+  "email": "anna.mueller@beispiel.test",
+  "phone": "+4915112345678",
+  "phone_raw": null,
+  "phone_secondary": null,
+  "job_title": "Geschäftsführerin",
+  "lead_status": "new",
+  "source": "api",
+  "timezone": "Europe/Berlin",
+  "preferred_contact_method": "phone",
+  "do_not_call": false,
+  "last_contacted_at": null,
+  "notes": null,
+  "custom_fields": {"plan": "gold"},
+  "tags": ["messe-2026"],
+  "groups": [
+    {"id": "f869aed2-12fe-46c3-9845-1ffbaa3aa010", "name": "Standard"}
+  ],
+  "created_at": "2026-11-23T10:15:00.000Z",
+  "updated_at": "2026-11-23T10:15:00.000Z"
+}
+```
+
+</Response>
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Kontakts.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="first_name" param-type="string">
+
+Vorname mit 1 bis 100 Zeichen.
+
+</ParamField>
+
+<ParamField body="last_name" param-type="string">
+
+Nachname mit 1 bis 100 Zeichen.
+
+</ParamField>
+
+<ParamField body="phone" param-type="string">
+
+Telefonnummer. Maximal 40 Zeichen. Die Aktualisierung ändert auch die kanonische Nummer, die zum Abgleich eingehender Anrufe und WhatsApp-Nachrichten verwendet wird.
+
+</ParamField>
+
+<ParamField body="email" param-type="string">
+
+E-Mail-Adresse. Maximal 320 Zeichen.
+
+</ParamField>
+
+<ParamField body="phone_secondary" param-type="string">
+
+Sekundäre Telefonnummer. Maximal 40 Zeichen.
+
+</ParamField>
+
+<ParamField body="job_title" param-type="string">
+
+Berufsbezeichnung. Maximal 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="company_name" param-type="string">
+
+Unternehmensname. Maximal 200 Zeichen.
+
+</ParamField>
+
+<ParamField body="lead_status" param-type="string">
+
+Lead-Status. Maximal 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="source" param-type="string">
+
+Quelle des Kontakts. Maximal 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="timezone" param-type="string">
+
+Zeitzone des Kontakts. Maximal 64 Zeichen.
+
+</ParamField>
+
+<ParamField body="preferred_contact_method" param-type="string">
+
+Bevorzugte Kontaktmethode. Maximal 32 Zeichen.
+
+</ParamField>
+
+<ParamField body="do_not_call" param-type="boolean | null">
+
+Gibt an, ob der Kontakt nicht angerufen werden darf.
+
+</ParamField>
+
+<ParamField body="last_contacted_at" param-type="string | null">
+
+Datum und Uhrzeit des letzten erfolgreichen Kontakts im ISO-8601-Format.
+
+</ParamField>
+
+<ParamField body="notes" param-type="string">
+
+Notizen. Maximal 10.000 Zeichen.
+
+</ParamField>
+
+<ParamField body="custom_fields" param-type="object | null">
+
+Im Workspace definierte Felder.
+
+</ParamField>
+
+<ParamField body="tags" param-type="array of strings | null">
+
+Bis zu 50 Tags mit jeweils maximal 64 Zeichen.
+
+</ParamField>
+
+### Antwortfelder
+
+Die `200`-Antwort ist das aktualisierte [Kontaktobjekt](#kontaktobjekt).
+
+Ein leerer Body oder eine nicht erkannte Eigenschaft gibt `400 invalid_request` zurück. Ein fehlender Kontakt oder ein Kontakt in einem anderen Workspace gibt `404 not_found` zurück. Eine Telefonnummer, die bereits von einem anderen Kontakt im Workspace verwendet wird, gibt `409 conflict` zurück.
+
+## Kontakt löschen
+
+`DELETE /api/v1/contacts/{id}` erfordert den Scope `contacts:write`. Beim Löschen eines Kontakts werden auch seine Notizen und Kampagnenaufnahmen gelöscht.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X DELETE "https://app.talkturo.com/api/v1/contacts/c3a9f1d2-5b7e-4a6c-9d38-2f1e8b4c7a05" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r"
+```
+
+</Request>
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Kontakts.
+
+</ParamField>
+
+### Antwort
+
+Eine erfolgreiche Löschung gibt `204 No Content` ohne Body zurück. Ein fehlender Kontakt oder ein Kontakt in einem anderen Workspace gibt `404 not_found` zurück.
+
+Wenn eine laufende Kampagne noch darauf wartet, den Kontakt anzurufen, gibt die Anfrage `409 invalid_state` zurück. Das Array `meta.blocked` des Fehlers bezeichnet den blockierten Kontakt und die Kampagne.
+
+<ResponseField name="meta.blocked" field-type="array of objects">
+
+Einträge blockierter Kampagnen mit `contactId`, `contactName` und `campaignName`.
+
+</ResponseField>
+
+Ein Kontakt, der nach einer abgebrochenen Kampagne verbleibt, kann gelöscht werden.
+
+## Gruppenobjekt
+
+Eine Gruppe gehört zu einem Workspace und enthält Kontakte.
+
+<ResponseField name="id" field-type="string" required="true">
+
+UUID der Gruppe.
+
+</ResponseField>
+
+<ResponseField name="name" field-type="string | null" required="true">
+
+Name der Gruppe.
+
+</ResponseField>
+
+<ResponseField name="is_default" field-type="boolean" required="true">
+
+Gibt an, ob dies die Standardgruppe des Workspace ist.
+
+</ResponseField>
+
+<ResponseField name="contacts" field-type="integer | null" required="true">
+
+Anzahl der Kontakte in der Gruppe. `null` bedeutet, dass die Kontakte nicht gezählt wurden, nicht dass die Gruppe leer ist.
+
+</ResponseField>
+
+<ResponseField name="created_at" field-type="string" required="true">
+
+Erstellungszeitpunkt im ISO-8601-Format.
+
+</ResponseField>
+
+## Gruppen auflisten
+
+`GET /api/v1/groups` erfordert den Scope `groups:read`. Jede zurückgegebene Gruppe enthält ihre Kontaktzahl.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/groups?search=Messe&limit=25" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Abfrageparameter
+
+<ParamField query="search" param-type="string">
+
+Suchtext. Maximal 200 Zeichen.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer">
+
+Seitengröße von 1 bis 100. Der Standardwert ist 25; ungültige Werte verwenden den Standardwert.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+`next_cursor` aus der vorherigen Seite.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array" required="true">
+
+Array von [Gruppenobjekten](#gruppenobjekt).
+
+</ResponseField>
+
+<ResponseField name="next_cursor" field-type="string | null" required="true">
+
+Cursor für die nächste Seite oder `null` auf der letzten Seite.
+
+</ResponseField>
+
+Ein ungültiger Cursor gibt `400 invalid_request` zurück. Informationen zur Paginierung finden Sie in der [Übersicht der öffentlichen API](/de/api-reference/v1-overview).
+
+## Gruppe erstellen
+
+`POST /api/v1/groups` erfordert den Scope `groups:write` und einen `Idempotency-Key`-Header. Gruppennamen müssen innerhalb des Workspace eindeutig sein.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/groups" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Idempotency-Key: 6f8b1c3e-7a2d-4f1b-9c44-2b7e5d0a1f93" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"name": "Messe 2026"}'
+```
+
+</Request>
+
+<Response tabs="201" default-tab="1">
+
+```json
+{
+  "id": "f869aed2-12fe-46c3-9845-1ffbaa3aa010",
+  "name": "Messe 2026",
+  "is_default": false,
+  "contacts": 0,
+  "created_at": "2026-11-23T10:15:00.000Z"
+}
+```
+
+</Response>
+
+### Header-Parameter
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+
+Schlüssel für sichere Wiederholungen der Anfrage. Verwenden Sie 1 bis 100 Buchstaben, Ziffern, Doppelpunkte, Unterstriche, Punkte oder Bindestriche.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="name" param-type="string" required="true">
+
+Gruppenname mit 1 bis 200 Zeichen, eindeutig innerhalb des Workspace.
+
+</ParamField>
+
+### Antwortfelder
+
+Die `201 Created`-Antwort ist ein [Gruppenobjekt](#gruppenobjekt) mit `contacts: 0`. Der `Location`-Header enthält `/api/v1/groups/{id}`.
+
+Ein ungültiger Name gibt `400 invalid_request` zurück; ein bereits verwendeter Name gibt `409 conflict` zurück. Ein fehlender Idempotenzschlüssel gibt `400 idempotency_key_required` zurück und die Wiederverwendung eines Schlüssels mit einem anderen Body gibt `409 idempotency_key_reused` zurück. Eine Wiederholung mit demselben Schlüssel und Body gibt die erste Antwort mit `Idempotent-Replayed: true` zurück, ohne die Aktion erneut auszuführen.
+
+Die Standardgruppe wird zusammen mit dem Workspace erstellt und kann nicht über diesen Endpunkt festgelegt werden. Gruppen können über die API weder umbenannt noch gelöscht werden.
+
+## Gruppenkontakte auflisten
+
+`GET /api/v1/groups/{id}/contacts` erfordert den Scope `groups:read`. Ein Kontakt, der mit einem anderen Kontakt zusammengeführt wurde, wird nicht separat aufgeführt.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/groups/f869aed2-12fe-46c3-9845-1ffbaa3aa010/contacts?limit=25" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Gruppe.
+
+</ParamField>
+
+### Abfrageparameter
+
+<ParamField query="limit" param-type="integer">
+
+Seitengröße von 1 bis 100. Der Standardwert ist 25; ungültige Werte verwenden den Standardwert.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+`next_cursor` aus der vorherigen Seite.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array" required="true">
+
+Array von [Kontaktobjekten](#kontaktobjekt). Das Array `groups` jedes Objekts enthält die Gruppe, unter der der Kontakt aufgelistet wird. Lesen Sie den `name` der Gruppe daher aus der Gruppe selbst.
+
+</ResponseField>
+
+<ResponseField name="next_cursor" field-type="string | null" required="true">
+
+Cursor für die nächste Seite oder `null` auf der letzten Seite.
+
+</ResponseField>
+
+Ein ungültiger Cursor gibt `400 invalid_request` zurück. Eine fehlende Gruppe oder eine Gruppe in einem anderen Workspace gibt `404 not_found` zurück.
+
+## Kontakte zu einer Gruppe hinzufügen
+
+`POST /api/v1/groups/{id}/contacts` erfordert den Scope `groups:write` und einen `Idempotency-Key`-Header. Jede Kontakt-ID erhält ein eigenes Ergebnis.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/groups/f869aed2-12fe-46c3-9845-1ffbaa3aa010/contacts" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Idempotency-Key: 6f8b1c3e-7a2d-4f1b-9c44-2b7e5d0a1f93" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"contact_ids": ["c3a9f1d2-5b7e-4a6c-9d38-2f1e8b4c7a05"]}'
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "added": 1,
+  "total": 1,
+  "results": [
+    {
+      "contact_id": "c3a9f1d2-5b7e-4a6c-9d38-2f1e8b4c7a05",
+      "result": "added"
+    }
+  ]
+}
+```
+
+</Response>
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Gruppe.
+
+</ParamField>
+
+### Header-Parameter
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+
+Schlüssel für sichere Wiederholungen der Anfrage. Verwenden Sie 1 bis 100 Buchstaben, Ziffern, Doppelpunkte, Unterstriche, Punkte oder Bindestriche.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="contact_ids" param-type="array of strings" required="true">
+
+Eine bis 1.000 Kontakt-UUIDs. IDs außerhalb des Workspace erhalten das Ergebnis `not_found`.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="added" field-type="integer" required="true">
+
+Anzahl der hinzugefügten Kontakte.
+
+</ResponseField>
+
+<ResponseField name="total" field-type="integer" required="true">
+
+Gesamtzahl der Ergebnisse.
+
+</ResponseField>
+
+<ResponseField name="results" field-type="array of objects" required="true">
+
+Ergebnis für jede Kontakt-ID.
+
+</ResponseField>
+
+<ResponseField name="results.contact_id" field-type="string" required="true">
+
+UUID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="results.result" field-type="string" required="true">
+
+Einer der Werte `added`, `already_in_group` oder `not_found`.
+
+</ResponseField>
+
+Ungültige Kontakt-IDs geben `400 invalid_request` zurück. Eine fehlende Gruppe oder eine Gruppe in einem anderen Workspace gibt `404 not_found` zurück. Ein fehlender Idempotenzschlüssel gibt `400 idempotency_key_required` zurück; die Wiederverwendung eines Schlüssels mit einem anderen Body gibt `409 idempotency_key_reused` zurück. Eine Wiederholung mit demselben Schlüssel und Body gibt die erste Antwort mit `Idempotent-Replayed: true` zurück, ohne die Aktion erneut auszuführen.
+
+<Callout kind="info">
+
+Die Zielgruppe einer Kampagne ist an eine Gruppe gebunden. Wenn Sie einen Kontakt zur Gruppe einer laufenden Kampagne hinzufügen, wird er beim nächsten Durchlauf des Dialers für einen Anruf vorgemerkt.
+
+</Callout>
+
+## Kontakte aus einer Gruppe entfernen
+
+`DELETE /api/v1/groups/{id}/contacts` erfordert den Scope `groups:write`. Senden Sie Kontakt-IDs im Anfrage-Body. Das Entfernen von Kontakten aus einer Gruppe löscht die Kontakte nicht.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X DELETE "https://app.talkturo.com/api/v1/groups/f869aed2-12fe-46c3-9845-1ffbaa3aa010/contacts" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"contact_ids": ["c3a9f1d2-5b7e-4a6c-9d38-2f1e8b4c7a05"]}'
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "removed": 1,
+  "total": 1,
+  "results": [
+    {
+      "contact_id": "c3a9f1d2-5b7e-4a6c-9d38-2f1e8b4c7a05",
+      "result": "removed"
+    }
+  ]
+}
+```
+
+</Response>
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID der Gruppe.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="contact_ids" param-type="array of strings" required="true">
+
+Eine bis 1.000 Kontakt-UUIDs.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="removed" field-type="integer" required="true">
+
+Anzahl der aus der Gruppe entfernten Kontakte.
+
+</ResponseField>
+
+<ResponseField name="total" field-type="integer" required="true">
+
+Gesamtzahl der Ergebnisse.
+
+</ResponseField>
+
+<ResponseField name="results" field-type="array of objects" required="true">
+
+Ergebnis für jede Kontakt-ID.
+
+</ResponseField>
+
+<ResponseField name="results.contact_id" field-type="string" required="true">
+
+UUID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="results.result" field-type="string" required="true">
+
+Entweder `removed` oder `not_found`. IDs außerhalb des Workspace erhalten `not_found`.
+
+</ResponseField>
+
+Ungültige Kontakt-IDs geben `400 invalid_request` zurück. Eine fehlende Gruppe oder eine Gruppe in einem anderen Workspace gibt `404 not_found` zurück.
+
+## Gemeinsame Fehler und Antwort-Header
+
+Alle Endpunkte auf dieser Seite können `401 unauthorized`, `403 missing_scope`, `429 rate_limited` oder `500 internal_error` zurückgeben. Antworten bei überschrittenem Ratenlimit enthalten `Retry-After`.
+
+Antworten enthalten `X-Request-Id`, `RateLimit-Limit`, `RateLimit-Remaining` und `RateLimit-Reset`. Informationen zum gemeinsamen Fehlerformat, zur Paginierung und zu Idempotenzregeln finden Sie in der [Übersicht der öffentlichen API](/de/api-reference/v1-overview).

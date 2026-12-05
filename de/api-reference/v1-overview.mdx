@@ -1,0 +1,186 @@
+---
+title: Öffentliche API v1
+description: Authentifizieren Sie Talkturo API-Anfragen und erfahren Sie, wie Scopes, Antwortformate, Paginierung, Idempotenz und Fehler funktionieren.
+---
+
+## Basis-URL und Authentifizierung
+
+Senden Sie Anfragen an die öffentliche API unter `https://app.talkturo.com/api/v1` und verwenden Sie einen Workspace-API-Schlüssel. Der Schlüssel bestimmt den Workspace für die Anfrage.
+
+<ParamField header="Authorization" param-type="string" required="true">
+
+Bearer-Token mit einem Workspace-API-Schlüssel mit dem Präfix `tk_live_` oder `tk_test_`.
+
+</ParamField>
+
+Sitzungs-Cookies und Desktop-Token authentifizieren keine v1-Anfragen. Ein fehlender, unbekannter, abgelaufener oder deaktivierter Schlüssel führt zu `401 unauthorized`. Für ein Objekt, das zu einem anderen Workspace gehört, wird 404 zurückgegeben.
+
+<Callout kind="info">
+
+Auf einen signierten Link zu einer Anrufaufzeichnung kann auch ohne Workspace-API-Schlüssel zugegriffen werden. Weitere Informationen zum Zugriff auf Aufzeichnungen finden Sie unter [Anrufe](/de/api-reference/v1-calls).
+
+</Callout>
+
+Erstellen und verwalten Sie Workspace-Schlüssel unter [API-Schlüssel](/de/api-reference/api-keys).
+
+## Scopes
+
+Jede Route erfordert einen Scope auf dem API-Schlüssel. Scope-Namen verwenden häufig `resource:read` für Lesezugriffe und `resource:write` für Änderungen. Eine Ressourcen-Wildcard wie `assistants:*` gewährt die Lese- und Schreib-Scopes dieser Ressource, während `*` alle Scopes gewährt.
+
+Einige Vorgänge verwenden spezifischere Scopes: Das Erstellen eines Anrufs erfordert `calls:create`, das Senden einer Nachricht `messages:send`. Ein gültiger Schlüssel ohne den erforderlichen Scope führt zu `403 missing_scope`.
+
+## Antworten
+
+Eine erfolgreiche Anfrage für ein einzelnes Objekt gibt im Allgemeinen das Objekt selbst zurück. Paginierte Listen geben im Allgemeinen ein `data`-Array und einen `next_cursor` zurück, der auf der letzten Seite `null` ist.
+
+Erfolgreiche Lese- und Aktualisierungsvorgänge geben häufig 200 zurück, Erstellungsvorgänge häufig 201 und Löschvorgänge ohne Antwort-Body 204. Einige Vorgänge verwenden andere Erfolgsstatus oder Antwortstrukturen. Sammelvorgänge zum Hinzufügen können 200 mit `added`, `total` und `results` zurückgeben. Die Ergebnisse stehen in der Reihenfolge, in der die Elemente gesendet wurden.
+
+### Wertkonventionen
+
+Feldnamen verwenden `snake_case`, IDs sind UUID-Strings, Zeitstempel verwenden ISO 8601 UTC und Telefonnummern E.164. Enum-Werte verwenden `snake_case` in Kleinbuchstaben. Felder, die `null` zulassen, verwenden `null` für fehlende Werte. Einige Antwortfelder sind jedoch bedingt und können entfallen.
+
+## Fehler
+
+Die meisten Fehler verwenden ein `error`-Objekt mit einem Code, einer Nachricht, einer Anfrage-ID und Details. Einige Vorgänge geben vorgangsspezifische Antwortstrukturen zurück.
+
+### Fehlerfelder
+
+<ResponseField name="error.code" field-type="string">
+
+Maschinenlesbarer Fehlercode.
+
+</ResponseField>
+
+<ResponseField name="error.message" field-type="string">
+
+Menschenlesbare Beschreibung des Fehlers.
+
+</ResponseField>
+
+<ResponseField name="error.request_id" field-type="string">
+
+Anfrage-ID zur Identifikation der Anfrage.
+
+</ResponseField>
+
+<ResponseField name="error.details" field-type="array">
+
+Details auf Feldebene, sofern verfügbar. Jedes Detail enthält `field` und `problem`.
+
+</ResponseField>
+
+### Fehlercodes
+
+| Code | HTTP-Status | Bedeutung |
+| --- | --- | --- |
+| `invalid_request` | 400 | Der Anfrage-Body oder die Abfrage ist ungültig. |
+| `idempotency_key_required` | 400 | Ein erforderlicher Idempotenzschlüssel fehlt. |
+| `unauthorized` | 401 | Der API-Schlüssel fehlt oder ist nicht verwendbar. |
+| `missing_scope` | 403 | Dem API-Schlüssel fehlt der erforderliche Scope. |
+| `not_found` | 404 | Das angeforderte Objekt existiert nicht im Workspace. |
+| `conflict` | 409 | Der Vorgang steht in Konflikt mit einem vorhandenen Objekt oder einer vorhandenen Anfrage. |
+| `invalid_state` | 409 | Der aktuelle Zustand des Objekts erlaubt den Vorgang nicht. |
+| `idempotency_key_reused` | 409 | Ein Idempotenzschlüssel wurde mit einem anderen Body wiederverwendet. |
+| `insufficient_credits` | 422 | Dem Workspace fehlt Guthaben für den angeforderten Vorgang. |
+| `verification_required` | 403 oder 422 | Eine erforderliche Verifizierung verhindert den Vorgang. |
+| `rate_limited` | 429 | Das stündliche Limit des API-Schlüssels wurde erreicht. |
+| `internal_error` | 500 | Die Anfrage konnte aufgrund eines internen Fehlers nicht abgeschlossen werden. |
+
+Ressourcenspezifische Fehler sind bei den jeweiligen Vorgängen dokumentiert.
+
+## Antwort-Header
+
+- **`X-Request-Id`**: Identifiziert die Anfrage und erscheint in Standardfehlerantworten.
+- **`X-RateLimit-Limit`**: Das stündliche Anfragelimit des API-Schlüssels.
+- **`X-RateLimit-Remaining`**: Die verbleibenden Anfragen in der aktuellen Stunde.
+- **`X-RateLimit-Reset`**: Der Zeitpunkt, zu dem das Stundenlimit zurückgesetzt wird, als ISO-8601-Zeitstempel.
+- **`Retry-After`**: Die Wartezeit in Sekunden nach einer 429-Antwort.
+- **`Idempotent-Replayed`**: `true`, wenn eine idempotente Antwort erneut ausgegeben wird.
+
+Rate-Limit-Header sind nach der Prüfung des Limits vorhanden. Eine 401- oder 403-Antwort, die vor dieser Prüfung zurückgegeben wird, enthält sie nicht.
+
+## Idempotenz
+
+Verwenden Sie einen Idempotenzschlüssel, um eine unterstützte POST-Anfrage erneut zu senden, ohne ihre Wirkung zu wiederholen.
+
+<ParamField header="Idempotency-Key" param-type="string">
+
+Ein Schlüssel aus 1 bis 100 Buchstaben, Ziffern oder den Zeichen `:`, `_`, `.` und `-`.
+
+</ParamField>
+
+Die meisten POST-Anfragen, die Ressourcen erstellen oder ändern, erfordern diesen Header. Auch das Erstellen von Anrufen und das Senden von Nachrichten erfordern ihn. Das Markieren eines Plans als bereit erfordert ihn dagegen nicht. PATCH- und DELETE-Anfragen erfordern keinen Idempotenzschlüssel.
+
+Bei standardmäßig idempotenten Anfragen speichert Talkturo den Schlüssel für 24 Stunden, begrenzt auf Workspace, API-Schlüssel und Route. Wenn Sie den Schlüssel mit demselben Anfrage-Body wiederverwenden, werden der gespeicherte Status und Body mit `Idempotent-Replayed: true` erneut ausgegeben. Die Wiederverwendung mit einem anderen Body führt zu `409 idempotency_key_reused`.
+
+Der Vergleich verwendet die empfangenen Body-Bytes. Eine Änderung der Reihenfolge von JSON-Feldern verändert daher den Body. Wenn die erste Anfrage nach 10 Sekunden noch ausgeführt wird, gibt eine gleichzeitige Anfrage `409 conflict` zurück. Anrufe und Nachrichten haben vorgangsspezifische Antworten bei Wiederholungen. Weitere Informationen finden Sie auf den jeweiligen Ressourcenseiten.
+
+## Paginierung
+
+Paginierte Listen akzeptieren häufig `limit` und `cursor`. Die Ergebnisse sind im Allgemeinen nach Erstellungszeitpunkt absteigend sortiert.
+
+<ParamField query="limit" param-type="integer">
+
+Maximale Anzahl der zurückzugebenden Ergebnisse. Der Standardwert ist 25; der zulässige Bereich reicht von 1 bis 100.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Cursor aus `next_cursor` der vorherigen Antwort. Geben Sie ihn unverändert zurück, um die nächste Seite anzufordern.
+
+</ParamField>
+
+Die meisten paginierten Listen verwenden einen opaken Cursor. Die Anrufliste verwendet stattdessen einen ISO-Zeitstempel. Die Planliste ist nicht cursorpaginiert und gibt höchstens 100 Zeilen zurück.
+
+## Anfrageprotokoll
+
+Anfragen mit einem Workspace-API-Schlüssel werden 30 Tage lang im Anfrageprotokoll auf der Seite für API-Schlüssel gespeichert. Das Protokoll enthält die Anfrage-ID, den Schlüssel, die Methode, die Route, maskierte Anfrage- und Antwort-Bodies, den Status, den Fehlercode und die Dauer. Geheimnisse einschließlich der Werte von API-Schlüsseln werden maskiert.
+
+Anfragen ohne gültigen Workspace-Schlüssel werden nicht protokolliert. Anfragen über signierte Links zu Aufzeichnungen verwenden das API-Schlüssel-Anfrageprotokoll nicht.
+
+## Veraltete Endpunkte
+
+Der bisherige API-Schlüssel-Pfad ist veraltet. Stillgelegte Endpunkte geben die Header `Deprecation`, `Sunset` und `Link` zurück, um die Veraltung, das Stilllegungsdatum und die Migrationshinweise anzugeben.
+
+## Ressourcenreferenz
+
+<Columns cols={2}>
+
+<Card title="Assistenten" href="/de/api-reference/v1-assistants">
+
+Erstellen, auflisten, abrufen und aktualisieren Sie Sprachassistenten.
+
+</Card>
+
+<Card title="Anrufe" href="/de/api-reference/v1-calls">
+
+Tätigen Sie Anrufe, rufen Sie Anrufdatensätze ab und greifen Sie auf Aufzeichnungen zu.
+
+</Card>
+
+<Card title="Kampagnen" href="/de/api-reference/v1-campaigns">
+
+Verwalten Sie Kampagnen, Kampagnenaktionen und aufgenommene Kontakte.
+
+</Card>
+
+<Card title="Kontakte" href="/de/api-reference/v1-contacts">
+
+Verwalten Sie Kontakte und Kontaktgruppen.
+
+</Card>
+
+<Card title="Nachrichten" href="/de/api-reference/v1-messages">
+
+Senden Sie Nachrichten und rufen Sie den Nachrichtenstatus ab.
+
+</Card>
+
+<Card title="Katalog" href="/de/api-reference/v1-catalog">
+
+Durchsuchen Sie verfügbare Modelle, Stimmen und Vorlagen.
+
+</Card>
+
+</Columns>

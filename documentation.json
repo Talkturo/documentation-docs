@@ -409,6 +409,40 @@
                 "icon": "terminal",
                 "openapi": "en/api-reference/openapi.yaml",
                 "pages": []
+              },
+              {
+                "group": "Public API (v1)",
+                "icon": "globe",
+                "pages": [
+                  {
+                    "title": "Overview",
+                    "path": "en/api-reference/v1-overview"
+                  },
+                  {
+                    "title": "Assistants (v1)",
+                    "path": "en/api-reference/v1-assistants"
+                  },
+                  {
+                    "title": "Calls (v1)",
+                    "path": "en/api-reference/v1-calls"
+                  },
+                  {
+                    "title": "Campaigns (v1)",
+                    "path": "en/api-reference/v1-campaigns"
+                  },
+                  {
+                    "title": "Contacts and Groups (v1)",
+                    "path": "en/api-reference/v1-contacts"
+                  },
+                  {
+                    "title": "Messages (v1)",
+                    "path": "en/api-reference/v1-messages"
+                  },
+                  {
+                    "title": "Catalog (v1)",
+                    "path": "en/api-reference/v1-catalog"
+                  }
+                ]
               }
             ]
           },
@@ -864,6 +898,40 @@
                 "icon": "terminal",
                 "openapi": "de/api-reference/openapi.yaml",
                 "pages": []
+              },
+              {
+                "group": "Öffentliche API v1",
+                "icon": "globe",
+                "pages": [
+                  {
+                    "title": "Übersicht",
+                    "path": "de/api-reference/v1-overview"
+                  },
+                  {
+                    "title": "Assistenten (v1)",
+                    "path": "de/api-reference/v1-assistants"
+                  },
+                  {
+                    "title": "Anrufe (v1)",
+                    "path": "de/api-reference/v1-calls"
+                  },
+                  {
+                    "title": "Kampagnen (v1)",
+                    "path": "de/api-reference/v1-campaigns"
+                  },
+                  {
+                    "title": "Kontakte und Gruppen (v1)",
+                    "path": "de/api-reference/v1-contacts"
+                  },
+                  {
+                    "title": "Nachrichten (v1)",
+                    "path": "de/api-reference/v1-messages"
+                  },
+                  {
+                    "title": "Katalog (v1)",
+                    "path": "de/api-reference/v1-catalog"
+                  }
+                ]
               }
             ]
           },

@@ -1,0 +1,424 @@
+---
+title: Calls
+description: Place and retrieve Talkturo calls, filter call history, and access recordings with the public API v1.
+---
+
+## Place a call
+
+`POST /api/v1/calls` places a call using an assistant. It requires the `calls:create` scope, not `calls:write`.
+
+An `Idempotency-Key` header is required. A new call returns `201`; a retry with the same key returns `200`.
+
+### Header parameters
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+
+A key of 1 to 100 characters. Allowed characters are letters, digits, colons, periods, underscores, and hyphens.
+
+</ParamField>
+
+### Body parameters
+
+<ParamField body="assistant_id" param-type="string" required="true">
+
+UUID of the assistant placing the call.
+
+</ParamField>
+
+<ParamField body="to_number" param-type="string">
+
+Destination phone number, 4 to 32 characters. Provide `to_number`, `contact_id`, or both.
+
+</ParamField>
+
+<ParamField body="contact_id" param-type="string">
+
+UUID of the contact to call. Provide `contact_id`, `to_number`, or both.
+
+</ParamField>
+
+<ParamField body="from_number" param-type="string">
+
+Source phone number, 4 to 32 characters.
+
+</ParamField>
+
+<ParamField body="variables" param-type="object">
+
+Variables with string, number, or boolean values. String values must not exceed 2,000 characters.
+
+</ParamField>
+
+<ParamField body="metadata" param-type="object">
+
+Metadata associated with the call. `metadata` and `variables` together must not exceed 8 KB.
+
+</ParamField>
+
+### Errors
+
+A missing idempotency key returns `400 idempotency_key_required`. Invalid body parameters return `400 invalid_request`.
+
+Call placement can also return these refusals:
+
+| Status | Code |
+| --- | --- |
+| 402 | `insufficient_credits` |
+| 403 | `verification_required` |
+| 404 | `contact_not_found` |
+| 404 | `assistant_not_found` |
+| 409 | `idempotency_conflict` |
+| 422 | `contact_has_no_phone` |
+| 422 | `contact_blocked` |
+| 429 | `too_many_live_calls` |
+| 502 | `dial_failed` |
+
+## List calls
+
+`GET /api/v1/calls` returns calls for the workspace. It requires the `calls:read` scope and returns `200` on success.
+
+### Query parameters
+
+<ParamField query="assistant_id" param-type="string">
+
+Filter by assistant UUID.
+
+</ParamField>
+
+<ParamField query="contact_id" param-type="string">
+
+Filter by contact UUID.
+
+</ParamField>
+
+<ParamField query="campaign_id" param-type="string">
+
+Filter by campaign UUID.
+
+</ParamField>
+
+<ParamField query="from" param-type="string">
+
+Start of the time range, as a datetime with an offset.
+
+</ParamField>
+
+<ParamField query="to" param-type="string">
+
+End of the time range, as a datetime with an offset.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Datetime cursor returned by a previous calls list request. Unlike the opaque cursors used by other lists, the calls cursor is an ISO timestamp.
+
+</ParamField>
+
+<ParamField query="limit" param-type="integer">
+
+Maximum number of calls to return. The default is 25; the allowed range is 1 to 100.
+
+</ParamField>
+
+<ParamField query="include" param-type="string" enum="transcript">
+
+Set to `transcript` to include transcripts in the returned call objects.
+
+</ParamField>
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+
+Array of call objects.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+ISO timestamp to use as the `cursor` for the next page.
+
+</ResponseField>
+
+### Errors
+
+Invalid query parameters return `400 invalid_request`.
+
+## Retrieve a call
+
+`GET /api/v1/calls/{id}` returns a call object. It requires the `calls:read` scope and returns `200` on success.
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID of the call.
+
+</ParamField>
+
+### Errors
+
+A call that cannot be found returns `404 call_not_found`.
+
+## Fetch a call recording
+
+`GET /api/v1/calls/{id}/recording` returns a `302` redirect to a temporary storage URL. Authenticate with a workspace API key that has the `calls:read` scope, or use a signed link instead.
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID of the call.
+
+</ParamField>
+
+### Query parameters
+
+A signed link uses the following query parameters instead of workspace-key authentication.
+
+<ParamField query="expires">
+
+Expiration value for the signed link.
+
+</ParamField>
+
+<ParamField query="signature">
+
+Signature for the signed link.
+
+</ParamField>
+
+### Errors
+
+| Status | Code |
+| --- | --- |
+| 401 | `link_expired` |
+| 401 | `invalid_signature` |
+| 404 | `recording_not_found` |
+| 500 | `internal_error` |
+| 503 | `recording_unavailable` |
+
+## Call object
+
+Call list and retrieval responses use the following call fields. The `transcript` field is present only when requested.
+
+<ResponseField name="id" field-type="string">
+
+Call UUID.
+
+</ResponseField>
+
+<ResponseField name="status">
+
+Call status: `ringing`, `in_progress`, `completed`, or `failed`. A request not yet connected can have status `queued` or `failed`.
+
+</ResponseField>
+
+<ResponseField name="assistant_id">
+
+Assistant UUID.
+
+</ResponseField>
+
+<ResponseField name="contact_id">
+
+Contact UUID.
+
+</ResponseField>
+
+<ResponseField name="campaign_id">
+
+Campaign UUID.
+
+</ResponseField>
+
+<ResponseField name="direction">
+
+Call direction.
+
+</ResponseField>
+
+<ResponseField name="from_number">
+
+Source phone number.
+
+</ResponseField>
+
+<ResponseField name="to_number">
+
+Destination phone number.
+
+</ResponseField>
+
+<ResponseField name="created_at">
+
+Creation timestamp.
+
+</ResponseField>
+
+<ResponseField name="started_at">
+
+Call start timestamp.
+
+</ResponseField>
+
+<ResponseField name="ended_at">
+
+Call end timestamp.
+
+</ResponseField>
+
+<ResponseField name="duration_seconds">
+
+Call duration in seconds.
+
+</ResponseField>
+
+<ResponseField name="answered_by">
+
+Who answered the call: `human`, `voicemail`, `unknown`, or `null`.
+
+</ResponseField>
+
+<ResponseField name="ended_reason">
+
+Reason the call ended.
+
+</ResponseField>
+
+<ResponseField name="end_cause">
+
+Cause of the call ending.
+
+</ResponseField>
+
+<ResponseField name="end_call_reason">
+
+End-call reason.
+
+</ResponseField>
+
+<ResponseField name="failure_reason">
+
+Reason the call failed.
+
+</ResponseField>
+
+<ResponseField name="outcome">
+
+Call outcome.
+
+</ResponseField>
+
+<ResponseField name="summary">
+
+Call summary.
+
+</ResponseField>
+
+<ResponseField name="transcript">
+
+Call transcript. In a list request, include it with `include=transcript`.
+
+</ResponseField>
+
+<ResponseField name="recording_url">
+
+URL for the call recording endpoint.
+
+</ResponseField>
+
+<ResponseField name="analysis" field-type="object">
+
+Call analysis.
+
+</ResponseField>
+
+<ResponseField name="analysis.sentiment">
+
+Call sentiment.
+
+</ResponseField>
+
+<ResponseField name="analysis.success">
+
+Call success assessment.
+
+</ResponseField>
+
+<ResponseField name="analysis.key_points">
+
+Key points from the call.
+
+</ResponseField>
+
+<ResponseField name="analysis.objections">
+
+Objections raised during the call.
+
+</ResponseField>
+
+<ResponseField name="analysis.questions_asked">
+
+Questions asked during the call.
+
+</ResponseField>
+
+<ResponseField name="analysis.action_items">
+
+Action items from the call.
+
+</ResponseField>
+
+<ResponseField name="callback" field-type="object">
+
+Callback information.
+
+</ResponseField>
+
+<ResponseField name="callback.requested">
+
+Whether a callback was requested.
+
+</ResponseField>
+
+<ResponseField name="callback.scheduled_call_id">
+
+Scheduled callback call ID.
+
+</ResponseField>
+
+<ResponseField name="callback.run_at">
+
+Scheduled callback timestamp.
+
+</ResponseField>
+
+<ResponseField name="callback.timezone">
+
+Callback timezone.
+
+</ResponseField>
+
+<ResponseField name="callback.when_words">
+
+Words describing when to call back.
+
+</ResponseField>
+
+<ResponseField name="callback.reason">
+
+Reason for the callback.
+
+</ResponseField>
+
+<ResponseField name="metadata" field-type="object">
+
+Metadata associated with the call.
+
+</ResponseField>
+
+## Shared API behavior
+
+For authentication, response and error envelopes, paging, rate limits, and idempotency, see the [public API overview](/en/api-reference/v1-overview). Workspace-key requests can also return `401 unauthorized`, `403 missing_scope`, `429 rate_limited`, or `500 internal_error`.

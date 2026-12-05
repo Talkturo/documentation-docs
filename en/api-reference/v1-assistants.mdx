@@ -1,0 +1,295 @@
+---
+title: Assistants
+description: List, create, retrieve, and update Talkturo assistants with the v1 API, including scopes, parameters, and response fields.
+---
+
+## Assistant object
+
+An assistant response contains settings for a Talkturo voice agent. Empty values are returned as `null`. The `webhook_secret` is not returned; `webhook_secret_set` indicates whether a secret is configured.
+
+<ResponseField name="id" field-type="string">
+Assistant UUID.
+</ResponseField>
+
+<ResponseField name="account_id" field-type="string | null">
+ID of the workspace that owns the assistant.
+</ResponseField>
+
+<ResponseField name="name" field-type="string">
+Assistant name.
+</ResponseField>
+
+<ResponseField name="type" field-type="string | null">
+Assistant type.
+</ResponseField>
+
+<ResponseField name="model" field-type="string">
+Model used by the assistant.
+</ResponseField>
+
+<ResponseField name="model_type" field-type="string | null">
+Model type.
+</ResponseField>
+
+<ResponseField name="provider" field-type="string | null">
+Model provider.
+</ResponseField>
+
+<ResponseField name="system_prompt" field-type="string | null">
+System prompt.
+</ResponseField>
+
+<ResponseField name="first_message" field-type="string | null">
+First message.
+</ResponseField>
+
+<ResponseField name="inbound_first_message" field-type="string | null">
+First message for inbound calls.
+</ResponseField>
+
+<ResponseField name="inbound_enabled" field-type="boolean | null">
+Whether inbound calls are enabled.
+</ResponseField>
+
+<ResponseField name="outbound_enabled" field-type="boolean | null">
+Whether outbound calls are enabled.
+</ResponseField>
+
+<ResponseField name="features" field-type="array of strings">
+Assistant features.
+</ResponseField>
+
+<ResponseField name="backchanneling" field-type="boolean | null">
+Backchanneling setting.
+</ResponseField>
+
+<ResponseField name="background_noise" field-type="string | null">
+Background noise setting.
+</ResponseField>
+
+<ResponseField name="client_message" field-type="string | null">
+Client message setting.
+</ResponseField>
+
+<ResponseField name="custom_functions" field-type="string | null">
+Custom functions setting.
+</ResponseField>
+
+<ResponseField name="fullstop_injection" field-type="boolean | null">
+Full-stop injection setting.
+</ResponseField>
+
+<ResponseField name="hipaa_compliance" field-type="boolean | null">
+HIPAA compliance setting.
+</ResponseField>
+
+<ResponseField name="interruption_threshold" field-type="number | null">
+Interruption threshold.
+</ResponseField>
+
+<ResponseField name="llm_request_delay" field-type="number | null">
+LLM request delay.
+</ResponseField>
+
+<ResponseField name="max_tokens" field-type="number | null">
+Maximum token setting.
+</ResponseField>
+
+<ResponseField name="min_chars" field-type="number | null">
+Minimum character setting.
+</ResponseField>
+
+<ResponseField name="noise_suppression" field-type="boolean | null">
+Noise suppression setting.
+</ResponseField>
+
+<ResponseField name="predefined_functions" field-type="JSON | null">
+Predefined functions setting.
+</ResponseField>
+
+<ResponseField name="recording_enabled" field-type="boolean | null">
+Whether recording is enabled.
+</ResponseField>
+
+<ResponseField name="response_delay" field-type="number | null">
+Response delay setting.
+</ResponseField>
+
+<ResponseField name="server_message" field-type="string | null">
+Server message setting.
+</ResponseField>
+
+<ResponseField name="server_url" field-type="string | null">
+Server URL.
+</ResponseField>
+
+<ResponseField name="silence_timeout" field-type="number | null">
+Silence timeout setting.
+</ResponseField>
+
+<ResponseField name="speed" field-type="number | null">
+Speed setting.
+</ResponseField>
+
+<ResponseField name="temperature" field-type="number | null">
+Model temperature.
+</ResponseField>
+
+<ResponseField name="transcriptor_language" field-type="string | null">
+Transcription language.
+</ResponseField>
+
+<ResponseField name="transcriptor_model" field-type="string | null">
+Transcription model.
+</ResponseField>
+
+<ResponseField name="transcriptor_provider" field-type="string | null">
+Transcription provider.
+</ResponseField>
+
+<ResponseField name="voice_provider" field-type="string | null">
+Voice provider.
+</ResponseField>
+
+<ResponseField name="voice_type" field-type="string | null">
+Voice type.
+</ResponseField>
+
+<ResponseField name="voicemail_message" field-type="string | null">
+Voicemail message.
+</ResponseField>
+
+<ResponseField name="webhook_secret_set" field-type="boolean">
+Whether a webhook secret is configured.
+</ResponseField>
+
+For authentication, the list envelope and paging, the error envelope, and create-request idempotency, see the [public API overview](/en/api-reference/v1-overview). Requests can return `401 unauthorized`, `403 missing_scope`, `429 rate_limited`, or `500 internal_error`; an assistant ID belonging to another workspace returns `404 not_found`.
+
+The v1 API does not provide an assistant delete endpoint.
+
+## List assistants
+
+Get assistants in the workspace with `GET /api/v1/assistants`. Requires the `assistants:read` scope. A successful request returns `200` with an array of assistant objects and `next_cursor`.
+
+<Request tabs="cURL" default-tab="1">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/assistants?limit=25" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+<Response tabs="200" default-tab="1">
+
+```json
+{
+  "data": [],
+  "next_cursor": null
+}
+```
+
+</Response>
+
+### Query parameters
+
+<ParamField query="search" param-type="string">
+Filter assistants by name. Maximum 200 characters.
+</ParamField>
+
+<ParamField query="inbound_enabled" param-type="string" enum="true,false">
+Filter by whether inbound calls are enabled.
+</ParamField>
+
+<ParamField query="outbound_enabled" param-type="string" enum="true,false">
+Filter by whether outbound calls are enabled.
+</ParamField>
+
+<ParamField query="limit" param-type="string">
+Maximum number of assistants to return. Defaults to 25 and is capped at 100. A non-numeric value or a value below 1 uses the default.
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+Opaque cursor from a previous response.
+</ParamField>
+
+### Response fields
+
+<ResponseField name="data" field-type="array">
+Assistant objects for the current page.
+</ResponseField>
+
+<ResponseField name="next_cursor" field-type="string | null">
+Cursor for the next page, or `null` when no next page is available.
+</ResponseField>
+
+An invalid cursor returns `400 invalid_request`.
+
+## Create an assistant
+
+Create an assistant with `POST /api/v1/assistants`. Requires the `assistants:write` scope and an `Idempotency-Key` header. A successful request returns `201` with the assistant object and a `Location` header containing `/api/v1/assistants/{id}`.
+
+### Header parameters
+
+<ParamField header="Idempotency-Key" param-type="string" required="true">
+Key used to safely retry the create request.
+</ParamField>
+
+### Body parameters
+
+<ParamField body="name" param-type="string" required="true">
+Assistant name. Must contain 1 to 200 characters.
+</ParamField>
+
+<ParamField body="template_id" param-type="string" required="false">
+Template identifier. Maximum 64 characters. The assistant's `type` is set from this value.
+</ParamField>
+
+<ParamField body="group_id" param-type="string" required="false">
+UUID of the group for the assistant.
+</ParamField>
+
+### Response fields
+
+The response body is an [assistant object](#assistant-object).
+
+An invalid body or group returns `400 invalid_request`. A missing idempotency key returns `400 idempotency_key_required`; reuse with a different body returns `409 idempotency_key_reused`, and a concurrent request can return `409 conflict`.
+
+## Retrieve an assistant
+
+Get an assistant with `GET /api/v1/assistants/{id}`. Requires the `assistants:read` scope. A successful request returns `200` with the assistant object.
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+UUID of the assistant.
+</ParamField>
+
+### Response fields
+
+The response body is an [assistant object](#assistant-object).
+
+An invalid or unavailable assistant ID returns `404 not_found`.
+
+## Update an assistant
+
+Update an assistant with `PATCH /api/v1/assistants/{id}`. Requires the `assistants:write` scope. A successful request returns `200` with the updated assistant object.
+
+The body must be a JSON object containing at least one setting to change. Read-only fields, including `id`, `account_id`, `group_id`, and timestamps, are silently dropped. The webhook secret cannot be set through this endpoint.
+
+### Path parameters
+
+<ParamField path="id" param-type="string" required="true">
+UUID of the assistant.
+</ParamField>
+
+### Body parameters
+
+Provide any subset of the assistant's settings. The remaining fields must include at least one setting after read-only fields are dropped.
+
+### Response fields
+
+The response body is an [assistant object](#assistant-object).
+
+An invalid or unavailable assistant ID returns `404 not_found`. An invalid body, a body with no writable fields, or invalid settings return `400 invalid_request`.

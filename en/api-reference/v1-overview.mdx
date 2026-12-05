@@ -1,0 +1,186 @@
+---
+title: Public API v1
+description: Authenticate Talkturo API requests and understand scopes, response formats, pagination, idempotency, errors, and rate limits.
+---
+
+## Base URL and authentication
+
+Send public API requests to `https://app.talkturo.com/api/v1` using a workspace API key. The key determines the workspace for the request.
+
+<ParamField header="Authorization" param-type="string" required="true">
+
+Bearer token containing a workspace API key with a `tk_live_` or `tk_test_` prefix.
+
+</ParamField>
+
+Session cookies and desktop tokens do not authenticate v1 requests. A missing, unknown, expired, or disabled key returns `401 unauthorized`. An object belonging to another workspace returns 404.
+
+<Callout kind="info">
+
+A signed call recording link can also be accessed without a workspace API key. See [Calls](/en/api-reference/v1-calls) for recording access.
+
+</Callout>
+
+Create and manage workspace keys in [API keys](/en/api-reference/api-keys).
+
+## Scopes
+
+Each route requires a scope on the API key. Scope names commonly use `resource:read` for reads and `resource:write` for changes. A resource wildcard such as `assistants:*` grants that resource's read and write scopes, while `*` grants all scopes.
+
+Some operations use more specific scopes: creating a call requires `calls:create`, and sending a message requires `messages:send`. A valid key without the required scope returns `403 missing_scope`.
+
+## Responses
+
+A successful request for one object generally returns the object itself. Paginated lists generally return a `data` array and a `next_cursor`, which is `null` on the last page.
+
+Successful reads and updates commonly return 200, creation commonly returns 201, and deletion without a response body returns 204. Some operations use different success statuses or response shapes. Bulk additions can return 200 with `added`, `total`, and `results`, with results in the order the items were sent.
+
+### Value conventions
+
+Field names use `snake_case`, IDs are UUID strings, timestamps use ISO 8601 UTC, and phone numbers use E.164. Enum values use lowercase `snake_case`. Nullable fields use `null` for absent values, although some response fields are conditional and may be omitted.
+
+## Errors
+
+Most errors use an `error` object containing a code, a message, a request ID, and details. Some operations return operation-specific response shapes.
+
+### Error fields
+
+<ResponseField name="error.code" field-type="string">
+
+Machine-readable error code.
+
+</ResponseField>
+
+<ResponseField name="error.message" field-type="string">
+
+Human-readable description of the error.
+
+</ResponseField>
+
+<ResponseField name="error.request_id" field-type="string">
+
+Request ID for identifying the request.
+
+</ResponseField>
+
+<ResponseField name="error.details" field-type="array">
+
+Field-level details when available. Each detail contains `field` and `problem`.
+
+</ResponseField>
+
+### Error codes
+
+| Code | HTTP status | Meaning |
+| --- | --- | --- |
+| `invalid_request` | 400 | The request body or query is invalid. |
+| `idempotency_key_required` | 400 | A required idempotency key is missing. |
+| `unauthorized` | 401 | The API key is missing or unusable. |
+| `missing_scope` | 403 | The API key lacks the required scope. |
+| `not_found` | 404 | The requested object does not exist in the workspace. |
+| `conflict` | 409 | The operation conflicts with an existing object or request. |
+| `invalid_state` | 409 | The object's current state does not allow the operation. |
+| `idempotency_key_reused` | 409 | An idempotency key was reused with a different body. |
+| `insufficient_credits` | 422 | The workspace has too little credit for the requested operation. |
+| `verification_required` | 403 or 422 | A verification requirement prevents the operation. |
+| `rate_limited` | 429 | The API key's hourly limit has been reached. |
+| `internal_error` | 500 | The request could not be completed because of an internal error. |
+
+Resource-specific errors are documented with their operations.
+
+## Response headers
+
+- **`X-Request-Id`**: Identifies the request and appears in standard error responses.
+- **`X-RateLimit-Limit`**: The API key's hourly request limit.
+- **`X-RateLimit-Remaining`**: Requests remaining in the current hour.
+- **`X-RateLimit-Reset`**: When the hour resets, as an ISO 8601 timestamp.
+- **`Retry-After`**: Seconds to wait after a 429 response.
+- **`Idempotent-Replayed`**: `true` when an idempotent response is replayed.
+
+Rate-limit headers are present after the rate check. A 401 or 403 returned before that check does not include them.
+
+## Idempotency
+
+Use an idempotency key to retry a supported POST without repeating its effect.
+
+<ParamField header="Idempotency-Key" param-type="string">
+
+A key of 1 to 100 letters, digits, or the characters `:`, `_`, `.`, and `-`.
+
+</ParamField>
+
+Most POST requests that create or change resources require this header. Creating calls and sending messages also require it, while marking a plan ready does not. PATCH and DELETE requests do not require an idempotency key.
+
+For standard idempotent requests, Talkturo remembers the key for 24 hours, scoped to the workspace, API key, and route. Reusing the key with the same request body replays the stored status and body with `Idempotent-Replayed: true`. Reusing it with a different body returns `409 idempotency_key_reused`.
+
+The comparison uses the received body bytes, so reordering JSON fields changes the body. If the first request is still running after 10 seconds, a concurrent request returns `409 conflict`. Calls and messages have operation-specific replay responses; see their resource pages for details.
+
+## Pagination
+
+Paginated lists commonly accept `limit` and `cursor`. Results are generally newest first.
+
+<ParamField query="limit" param-type="integer">
+
+Maximum number of results to return. The default is 25; the allowed range is 1 to 100.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Cursor from the previous response's `next_cursor`. Pass it back unchanged to request the next page.
+
+</ParamField>
+
+Most paginated lists use an opaque cursor. The calls list uses an ISO timestamp instead. The plans list is not cursor-paginated and returns at most 100 rows.
+
+## Request log
+
+Requests made with a workspace API key are recorded in the request log on the API keys page for 30 days. The log includes the request ID, key, method, route, masked request and response bodies, status, error code, and duration. Secrets are masked, including API key values.
+
+Requests with no valid workspace key are not logged. Signed recording-link requests do not use the API-key request log.
+
+## Deprecated endpoints
+
+The legacy API-key path is deprecated. Retired endpoints return `Deprecation`, `Sunset`, and `Link` headers to identify the deprecation, retirement date, and migration guidance.
+
+## Resource reference
+
+<Columns cols={2}>
+
+<Card title="Assistants" href="/en/api-reference/v1-assistants">
+
+Create, list, retrieve, and update voice assistants.
+
+</Card>
+
+<Card title="Calls" href="/en/api-reference/v1-calls">
+
+Place calls, retrieve call records, and access recordings.
+
+</Card>
+
+<Card title="Campaigns" href="/en/api-reference/v1-campaigns">
+
+Manage campaigns, campaign actions, and enrolled contacts.
+
+</Card>
+
+<Card title="Contacts" href="/en/api-reference/v1-contacts">
+
+Manage contacts and contact groups.
+
+</Card>
+
+<Card title="Messages" href="/en/api-reference/v1-messages">
+
+Send messages and retrieve message status.
+
+</Card>
+
+<Card title="Catalog" href="/en/api-reference/v1-catalog">
+
+Browse available models, voices, and templates.
+
+</Card>
+
+</Columns>

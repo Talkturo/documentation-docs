@@ -1,0 +1,452 @@
+---
+title: Modelle, Stimmen, Vorlagen und Pläne
+description: Rufen Sie Modell- und Stimmenkataloge, Nachrichtenvorlagen und Pläne über die öffentliche Talkturo-API ab oder markieren Sie wartende Pläne als bereit.
+---
+
+## Modelle
+
+`GET /api/v1/models` gibt den schreibgeschützten Modellkatalog zurück. Der Endpunkt erfordert den Scope `catalog:read` und akzeptiert keine Abfrageparameter.
+
+<Request tabs="cURL">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/models" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+Der Katalog ist statisch und unabhängig vom Workspace. Anfragen werden dennoch authentifiziert, protokolliert und unterliegen einer Ratenbegrenzung.
+
+### Antwortfelder
+
+<ResponseField name="llm" field-type="object">
+
+Katalog der Sprachmodelle.
+
+</ResponseField>
+
+<ResponseField name="llm.providers" field-type="array">
+
+Anbieter mit jeweils einer `id`, einem `label` und einem `models`-Array.
+
+</ResponseField>
+
+<ResponseField name="llm.providers[].models" field-type="array">
+
+Modelle mit jeweils einer `id`, einem `label` und einem booleschen Feld `tools`. Ein Modell mit `tools: false` kann ein Gespräch führen, aber keine Funktion aufrufen. Verwenden Sie die Anbieter- und Modell-IDs für `provider` und `model` eines Assistants.
+
+</ResponseField>
+
+<ResponseField name="transcriber" field-type="object">
+
+Katalog der Transkriptionsmodelle.
+
+</ResponseField>
+
+<ResponseField name="transcriber.default_provider">
+
+Standardanbieter für die Transkription.
+
+</ResponseField>
+
+<ResponseField name="transcriber.providers" field-type="array">
+
+Anbieter mit jeweils einer `id`, einem `label` und einem `models`-Array. Jedes Modell hat eine `id` und ein `label`. Verwenden Sie die Anbieter- und Modell-IDs für `transcriptor_provider` und `transcriptor_model` eines Assistants.
+
+</ResponseField>
+
+<ResponseField name="realtime" field-type="object">
+
+Katalog der Echtzeitmodelle.
+
+</ResponseField>
+
+<ResponseField name="realtime.default_provider">
+
+Standardanbieter für Echtzeitmodelle.
+
+</ResponseField>
+
+<ResponseField name="realtime.default_model_by_provider" field-type="object">
+
+Standard-Echtzeitmodell je Anbieter.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers" field-type="array">
+
+Anbieter mit jeweils einer `id`, einem `label` und einem `models`-Array. Jedes Modell hat eine `id`, ein `label` und ein `voices`-Array. Verwenden Sie das Modell und seine Stimme, wenn Sie einen Echtzeit-Assistant mit `is_realtime` konfigurieren.
+
+</ResponseField>
+
+<ResponseField name="realtime.providers[].models[].voices" field-type="array">
+
+Für das Modell verfügbare Stimmen mit jeweils einer `id` und einem `label`. Echtzeitstimmen gehören zu einem Modell, nicht direkt zu einem Anbieter.
+
+</ResponseField>
+
+### Fehler
+
+| Status | Code |
+| --- | --- |
+| 401 | `unauthorized` |
+| 403 | `missing_scope` |
+| 429 | `rate_limited` |
+| 500 | `internal_error` |
+
+## Stimmen
+
+`GET /api/v1/voices` gibt den schreibgeschützten Katalog der Systemstimmen und die eigenen geklonten Stimmen des anfragenden Workspaces zurück. Geklonte Stimmen anderer Workspaces werden nicht zurückgegeben. Der Endpunkt erfordert den Scope `catalog:read`.
+
+<Request tabs="cURL">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/voices" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Abfrageparameter
+
+<ParamField query="provider" param-type="string">
+
+Filter nach Anbieter. Die maximale Länge beträgt 64 Zeichen.
+
+</ParamField>
+
+<ParamField query="language" param-type="string">
+
+Filter nach Sprache. Die maximale Länge beträgt 32 Zeichen.
+
+</ParamField>
+
+<ParamField query="voice_type" param-type="string" enum="system,cloned">
+
+Filter nach Stimmtyp.
+
+</ParamField>
+
+<ParamField query="search" param-type="string">
+
+Suche nach Stimmnamen. Die maximale Länge beträgt 200 Zeichen.
+
+</ParamField>
+
+<ParamField query="limit" param-type="string">
+
+Maximale Anzahl der Ergebnisse. Der Standardwert ist 25, der Höchstwert ist 100. Bei einem ungültigen Wert wird der Standardwert verwendet.
+
+</ParamField>
+
+<ParamField query="cursor" param-type="string">
+
+Cursor aus einer früheren Antwort. Ein ungültiger Cursor gibt `400 invalid_request` zurück.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Stimmobjekte.
+
+</ResponseField>
+
+<ResponseField name="data[].id">
+
+UUID der Stimme.
+
+</ResponseField>
+
+<ResponseField name="data[].voice_id">
+
+Stimmkennung zur Verwendung als `voice_id` eines Assistants.
+
+</ResponseField>
+
+<ResponseField name="data[].provider">
+
+Anbieter der Stimme.
+
+</ResponseField>
+
+<ResponseField name="data[].name">
+
+Name der Stimme.
+
+</ResponseField>
+
+<ResponseField name="data[].description">
+
+Beschreibung der Stimme.
+
+</ResponseField>
+
+<ResponseField name="data[].language">
+
+Sprache der Stimme.
+
+</ResponseField>
+
+<ResponseField name="data[].preview_url">
+
+URL zur Vorschau der Stimme.
+
+</ResponseField>
+
+<ResponseField name="data[].voice_model">
+
+Stimmmodell.
+
+</ResponseField>
+
+<ResponseField name="data[].voice_type">
+
+Stimmtyp: `system` oder `cloned`.
+
+</ResponseField>
+
+<ResponseField name="data[].own" field-type="boolean">
+
+Gibt an, ob die Stimme eine eigene geklonte Stimme des anfragenden Workspaces ist.
+
+</ResponseField>
+
+<ResponseField name="data[].created_at">
+
+Erstellungszeitpunkt der Stimme.
+
+</ResponseField>
+
+<ResponseField name="next_cursor">
+
+Cursor für die nächste Seite oder `null`, wenn keine weitere Seite verfügbar ist.
+
+</ResponseField>
+
+## Vorlagen
+
+`GET /api/v1/templates` gibt schreibgeschützte Nachrichtenvorlagen zurück. Der Endpunkt erfordert den Scope `templates:read`.
+
+Es werden nur genehmigte, sendbare UTILITY-Vorlagen zurückgegeben. Vorlagen mit einer geheimen Variable sind ausgeschlossen.
+
+<Request tabs="cURL">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/templates?language=en" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Abfrageparameter
+
+<ParamField query="language" param-type="string" enum="en,de">
+
+Filter nach Sprache. Andere Werte geben `400 invalid_request` zurück.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="connected">
+
+Verbindungsstatus.
+
+</ResponseField>
+
+<ResponseField name="templates" field-type="array">
+
+Verfügbare Vorlagen. Diese Antwort verwendet keinen Cursor.
+
+</ResponseField>
+
+<ResponseField name="templates[].name">
+
+Name der Vorlage.
+
+</ResponseField>
+
+<ResponseField name="templates[].language">
+
+Sprache der Vorlage.
+
+</ResponseField>
+
+<ResponseField name="templates[].category">
+
+Kategorie der Vorlage.
+
+</ResponseField>
+
+<ResponseField name="templates[].body">
+
+Inhalt der Vorlage.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables" field-type="array">
+
+Vorlagenvariablen mit jeweils den Feldern `key`, `example` und `max_length`.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables[].key">
+
+Schlüssel der Variable.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables[].example">
+
+Beispielwert für die Variable.
+
+</ResponseField>
+
+<ResponseField name="templates[].variables[].max_length">
+
+Maximale Länge des Variablenwerts.
+
+</ResponseField>
+
+<ResponseField name="templates[].filled_by_talkturo" field-type="array">
+
+Schlüssel der Variablen, die Talkturo ausfüllt.
+
+</ResponseField>
+
+## Pläne
+
+`GET /api/v1/plans` gibt Pläne für den Workspace zurück. Der Endpunkt erfordert den Scope `plans:read`.
+
+<Request tabs="cURL">
+
+```bash
+curl -X GET "https://app.talkturo.com/api/v1/plans" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Accept: application/json"
+```
+
+</Request>
+
+### Abfrageparameter
+
+<ParamField query="status" param-type="string" enum="scheduled,waiting,reopener_sent,sending,sent,cancelled,expired,blocked">
+
+Filter nach Status. Wenn der Parameter fehlt, enthält die Antwort offene Pläne mit dem Status `scheduled`, `waiting` oder `reopener_sent`.
+
+</ParamField>
+
+<ParamField query="contact_id" param-type="string">
+
+Filter nach Kontakt-UUID.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="data" field-type="array">
+
+Pläne, neueste zuerst. Die Antwort ist auf 100 Pläne begrenzt und hat keinen Cursor.
+
+</ResponseField>
+
+<ResponseField name="data[].id">
+
+ID des Plans.
+
+</ResponseField>
+
+<ResponseField name="data[].contact_id">
+
+ID des Kontakts.
+
+</ResponseField>
+
+<ResponseField name="data[].kind">
+
+Art des Plans.
+
+</ResponseField>
+
+<ResponseField name="data[].about">
+
+Thema des Plans.
+
+</ResponseField>
+
+<ResponseField name="data[].status">
+
+Status des Plans.
+
+</ResponseField>
+
+<ResponseField name="data[].due_at">
+
+Fälligkeitszeitpunkt des Plans.
+
+</ResponseField>
+
+<ResponseField name="data[].created_at">
+
+Erstellungszeitpunkt des Plans.
+
+</ResponseField>
+
+## Plan als bereit markieren
+
+`POST /api/v1/plans/{id}/ready` markiert einen wartenden Plan als bereit. Der Endpunkt erfordert den Scope `plans:write`. Ein `Idempotency-Key`-Header ist optional.
+
+<Request tabs="cURL">
+
+```bash
+curl -X POST "https://app.talkturo.com/api/v1/plans/9d12c4d8-4cbf-4a20-b8a2-4a3fe1d94b55/ready" \
+  -H "Authorization: Bearer tk_test_example_9xmk7q2r" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"note": "Contact is ready for follow-up."}'
+```
+
+</Request>
+
+### Pfadparameter
+
+<ParamField path="id" param-type="string" required="true">
+
+UUID des Plans, der als bereit markiert werden soll.
+
+</ParamField>
+
+### Body-Parameter
+
+<ParamField body="note" param-type="string" required="false">
+
+Notiz zum Plan. Führende und nachfolgende Leerzeichen werden entfernt; der Wert darf höchstens 300 Zeichen enthalten.
+
+</ParamField>
+
+### Antwortfelder
+
+<ResponseField name="id">
+
+ID des Plans.
+
+</ResponseField>
+
+<ResponseField name="status">
+
+Der Wert `scheduled`.
+
+</ResponseField>
+
+### Fehler
+
+| Status | Code | Bedeutung |
+| --- | --- | --- |
+| 404 | `plan_not_found` | Der Plan wurde nicht gefunden. |
+| 409 | `not_waiting` | Der Plan wartet nicht. |
