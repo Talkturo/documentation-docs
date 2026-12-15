@@ -207,6 +207,11 @@
                     "title": "Integrations",
                     "path": "en/integrations",
                     "icon": "plug"
+                  },
+                  {
+                    "title": "Zoom",
+                    "path": "en/integrations/zoom",
+                    "icon": "video"
                   }
                 ]
               }
@@ -662,6 +667,11 @@
                     "title": "Integrationen",
                     "path": "de/integrations",
                     "icon": "plug"
+                  },
+                  {
+                    "title": "Zoom",
+                    "path": "de/integrations/zoom",
+                    "icon": "video"
                   }
                 ]
               }

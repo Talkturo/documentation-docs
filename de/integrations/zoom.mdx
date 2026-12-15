@@ -1,0 +1,119 @@
+---
+title: Zoom
+description: Gib jedem Videotermin in Talkturo Calendar ein eigenes Zoom-Meeting, angelegt im Zoom-Konto des Gastgebers.
+---
+
+## Zoom-Meetings für deine Talkturo-Termine
+
+Verbinde das Zoom-Konto eines Gastgebers mit Talkturo Calendar, und jeder Videotermin mit diesem Gastgeber bekommt ein eigenes Zoom-Meeting. Der Gast erhält den Link mit der Terminbestätigung, egal ob er über deine Buchungsseite gebucht hat oder bei deinem Talkturo-KI-Assistenten während eines Anrufs oder Chats.
+
+## Was du brauchst
+
+- Einen Talkturo-Workspace mit Talkturo Calendar, in dem der Gastgeber unter **Kalender → Team & Zeiten** angelegt ist.
+- Den Kalender des Gastgebers in Talkturo verbunden (Google Kalender). Das Zoom-Meeting wird dem Kalendereintrag des Termins hinzugefügt.
+- Ein Zoom-Konto für den Gastgeber. Die Grenzen seines Zoom-Tarifs, etwa die Meeting-Dauer, gelten auch für diese Meetings.
+- Wenn dein Zoom-Admin nur freigegebene Apps erlaubt, muss er **Talkturo Calendar** zuerst im Zoom App Marketplace freigeben.
+
+## Zoom verbinden
+
+<Steps>
+  <Step title="Team & Zeiten öffnen">
+
+  Melde dich unter [app.talkturo.com](https://app.talkturo.com) bei Talkturo an und öffne **Kalender → Team & Zeiten**.
+
+  </Step>
+  <Step title="Auf Zoom verbinden klicken">
+
+  Klicke auf der Karte des Gastgebers auf **Zoom verbinden**.
+
+  </Step>
+  <Step title="Bei Zoom anmelden">
+
+  Melde dich bei Zoom mit dem Konto an, in dem die Meetings des Gastgebers liegen sollen, und erlaube die angefragten Berechtigungen.
+
+  </Step>
+  <Step title="Verbindung prüfen">
+
+  Zurück in Talkturo zeigt die Karte des Gastgebers Zoom als **Verbunden**, mit der E-Mail-Adresse des Zoom-Kontos.
+
+  </Step>
+</Steps>
+
+<Callout kind="info">
+  Verbinde ein Zoom-Konto pro Gastgeber. Die Meetings eines Gastgebers werden immer in dem Zoom-Konto angelegt, das auf seiner Karte verbunden ist.
+</Callout>
+
+## Zoom für Termine nutzen
+
+<Steps>
+  <Step title="Terminart öffnen">
+
+  Öffne **Kalender → Terminarten**. Klicke auf **Neue Terminart** oder bei einer bestehenden auf **Bearbeiten**.
+
+  </Step>
+  <Step title="Zoom wählen">
+
+  Wähle bei **Wo** die Option **Videoanruf (Link pro Termin)** und bei **Meeting-Link** die Option **Zoom**.
+
+  </Step>
+  <Step title="Speichern">
+
+  Klicke auf **Speichern**.
+
+  </Step>
+</Steps>
+
+Ab dann bekommt jeder Termin dieser Art ein eigenes Zoom-Meeting im Zoom-Konto des Gastgebers, egal ob er über deine Buchungsseite gebucht wurde, von deinem Talkturo-KI-Assistenten während eines Anrufs oder Chats oder von deinem Team in Talkturo.
+
+Der Gast findet den Link in der Bestätigungs-E-Mail, in der Kalendereinladung und auf der Seite, auf der er den Termin verschieben oder absagen kann. Dein Team findet ihn unter **Kalender → Buchungen** in den Details des Termins.
+
+Wird ein Termin verschoben oder abgesagt, verschiebt oder entfernt Talkturo den Kalendereintrag, und das Zoom-Meeting folgt ihm.
+
+<Callout kind="tip">
+  Steht der Meeting-Link auf **Was der Gastgeber hat**, bekommen Gastgeber mit verbundenem Zoom ebenfalls Zoom-Meetings. Ein Gastgeber ohne verbundenes Zoom bekommt bei einer Zoom-Terminart keinen Meeting-Link statt eines Links von einem anderen Anbieter.
+</Callout>
+
+## Worauf Talkturo zugreift
+
+| Zoom-Berechtigung | Wofür Talkturo sie nutzt |
+| --- | --- |
+| `meeting:write:meeting` | Das Zoom-Meeting für einen Termin anlegen. |
+| `meeting:update:meeting` | Das Meeting ändern, wenn sich der Termin ändert. |
+| `meeting:delete:meeting` | Das Meeting löschen, wenn der Termin abgesagt wird. |
+| `user:read:user` | Das Basisprofil lesen, um anzuzeigen, welches Zoom-Konto verbunden ist. |
+
+Talkturo arbeitet nur mit den Meetings, die es für Talkturo-Termine angelegt hat. Gespeichert werden der Link jedes Meetings beim zugehörigen Termin und die E-Mail-Adresse des verbundenen Zoom-Kontos. Auf Meeting-Inhalte, Aufzeichnungen, Transkripte, Chats oder Teilnehmerlisten greift Talkturo nicht zu.
+
+Die Verbindung zu Zoom läuft über Nylas, unseren Auftragsverarbeiter für Kalender- und Videoverbindungen. Nylas verwaltet die Zoom-Zugangstoken; Talkturo speichert sie nicht. Mehr dazu in der [Datenschutzerklärung der Webapp](https://www.talkturo.com/de/privacy-app).
+
+## Zoom entfernen
+
+**In Talkturo:** Öffne **Kalender → Team & Zeiten** und klicke auf der Karte des Gastgebers auf **Zoom entfernen**. Talkturo widerruft seinen Zugriff auf das Zoom-Konto. Neue Videotermine mit diesem Gastgeber bekommen keinen Zoom-Link mehr; bereits verschickte Links funktionieren weiter.
+
+**In Zoom:** Melde dich im [Zoom App Marketplace](https://marketplace.zoom.us) an, öffne die Liste deiner hinzugefügten Apps (**Manage → Added Apps**) und entferne **Talkturo Calendar**. Talkturo kann dann keine Meetings mehr für dieses Konto anlegen, und die Karte des Gastgebers in Talkturo zeigt **Neu verbinden nötig**.
+
+Das Entfernen löscht keine Meetings, die in Zoom schon angelegt sind, und Termine behalten ihren Meeting-Link als Teil des Termins. Wie du deine Daten löschen lassen kannst, steht in der [Datenschutzerklärung](https://www.talkturo.com/de/privacy-app); du kannst auch an [info@talkturo.com](mailto:info@talkturo.com) schreiben.
+
+## Wenn etwas nicht klappt
+
+<ExpandableGroup>
+  <Expandable title="Auf der Karte des Gastgebers steht Neu verbinden nötig">
+
+  Talkturo erreicht das Zoom-Konto nicht mehr, zum Beispiel weil die App in Zoom entfernt wurde oder der Zugriff abgelaufen ist. Klicke auf **Neu verbinden** und melde dich erneut bei Zoom an.
+
+  </Expandable>
+  <Expandable title="Ein Termin hat keinen Zoom-Link">
+
+  Prüfe, ob beim Gastgeber sowohl der Kalender als auch Zoom verbunden sind und ob bei der Terminart der Meeting-Link auf **Zoom** steht. Termine, die gebucht wurden, während eins davon nicht verbunden war, können ohne Link sein.
+
+  </Expandable>
+  <Expandable title="Zoom meldet, dass die App freigegeben werden muss">
+
+  Dein Zoom-Admin erlaubt nur freigegebene Apps. Bitte ihn, **Talkturo Calendar** im Zoom App Marketplace freizugeben.
+
+  </Expandable>
+</ExpandableGroup>
+
+## Support
+
+Fragen zu Zoom in Talkturo? Schreib an [info@talkturo.com](mailto:info@talkturo.com) oder nutze das [Kontaktformular](https://www.talkturo.com/de/contact).

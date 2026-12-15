@@ -1,0 +1,119 @@
+---
+title: Zoom
+description: Give every video appointment in Talkturo Calendar its own Zoom meeting, created in the host's Zoom account.
+---
+
+## Zoom meetings for your Talkturo appointments
+
+Connect a host's Zoom account to Talkturo Calendar, and every video appointment with that host gets its own Zoom meeting. The guest receives the join link with the booking confirmation, whether they booked on your booking page or with your Talkturo AI assistant during a call or chat.
+
+## What you need
+
+- A Talkturo workspace with Talkturo Calendar, with the host added under **Calendar → Team & hours**.
+- The host's calendar connected in Talkturo (Google Calendar). The Zoom meeting is added to the appointment's calendar event.
+- A Zoom account for the host. The limits of the host's Zoom plan, such as meeting length, apply to these meetings too.
+- If your Zoom account admin only allows approved apps, the admin approves **Talkturo Calendar** in the Zoom App Marketplace first.
+
+## Connect Zoom
+
+<Steps>
+  <Step title="Open Team & hours">
+
+  Sign in to Talkturo at [app.talkturo.com](https://app.talkturo.com) and open **Calendar → Team & hours**.
+
+  </Step>
+  <Step title="Click Connect Zoom">
+
+  On the host's card, click **Connect Zoom**.
+
+  </Step>
+  <Step title="Sign in to Zoom">
+
+  Sign in to Zoom with the account the host's meetings should belong to, and allow the requested permissions.
+
+  </Step>
+  <Step title="Check the connection">
+
+  Back in Talkturo, the host's card shows Zoom as **Connected**, with the Zoom account's email address.
+
+  </Step>
+</Steps>
+
+<Callout kind="info">
+  Connect one Zoom account per host. A host's meetings are always created in the Zoom account connected on that host's card.
+</Callout>
+
+## Use Zoom for appointments
+
+<Steps>
+  <Step title="Open an event type">
+
+  Open **Calendar → Event types**. Click **New event type**, or **Edit** on an existing one.
+
+  </Step>
+  <Step title="Choose Zoom">
+
+  Under **Where**, choose **Video call (link per appointment)**. Under **Meeting link**, choose **Zoom**.
+
+  </Step>
+  <Step title="Save">
+
+  Click **Save**.
+
+  </Step>
+</Steps>
+
+From then on, every appointment of this type gets its own Zoom meeting in the host's Zoom account, whether it was booked on your booking page, by your Talkturo AI assistant during a call or chat, or by your team in Talkturo.
+
+The guest finds the join link in the confirmation email, in its calendar invitation and on the page where they can move or cancel the appointment. Your team finds it under **Calendar → Bookings**, in the appointment's details.
+
+When an appointment is moved or cancelled, Talkturo moves or removes its calendar event, and the Zoom meeting follows it.
+
+<Callout kind="tip">
+  If the meeting link is set to **Whatever the host has**, hosts with a connected Zoom get Zoom meetings too. A host without a connected Zoom gets no meeting link for a Zoom event type, rather than a link from another provider.
+</Callout>
+
+## What Talkturo can access
+
+| Zoom permission | What Talkturo uses it for |
+| --- | --- |
+| `meeting:write:meeting` | Create the Zoom meeting for an appointment. |
+| `meeting:update:meeting` | Update the meeting when the appointment changes. |
+| `meeting:delete:meeting` | Delete the meeting when the appointment is cancelled. |
+| `user:read:user` | Read the basic profile, to show which Zoom account is connected. |
+
+Talkturo only works with the meetings it created for Talkturo appointments. It stores each meeting's join link with the appointment it belongs to, and the connected Zoom account's email address. It does not access meeting content, recordings, transcripts, chats or participant lists.
+
+The connection to Zoom runs through Nylas, our sub-processor for calendar and video connections. Nylas holds the Zoom access tokens; Talkturo does not store them. More in the [privacy notice for the web app](https://www.talkturo.com/en/privacy-app).
+
+## Remove Zoom
+
+**In Talkturo:** open **Calendar → Team & hours** and click **Remove Zoom** on the host's card. Talkturo revokes its access to the Zoom account. New video appointments with this host no longer get a Zoom link; links that were already sent keep working.
+
+**In Zoom:** sign in to the [Zoom App Marketplace](https://marketplace.zoom.us), open **Manage → Added Apps** and remove **Talkturo Calendar**. Talkturo can then no longer create meetings for that account, and the host's card in Talkturo shows **Reconnect needed**.
+
+Removing Zoom does not delete meetings that already exist in Zoom, and appointments keep their join link as part of the appointment. The [privacy notice](https://www.talkturo.com/en/privacy-app) explains how to have your data deleted; you can also write to [info@talkturo.com](mailto:info@talkturo.com).
+
+## Troubleshooting
+
+<ExpandableGroup>
+  <Expandable title="The host's card says Reconnect needed">
+
+  Talkturo can no longer reach the Zoom account, for example because the app was removed in Zoom or the access expired. Click **Reconnect** and sign in to Zoom again.
+
+  </Expandable>
+  <Expandable title="An appointment has no Zoom link">
+
+  Check that the host has both their calendar and Zoom connected, and that the event type's meeting link is set to **Zoom**. Appointments booked while either was disconnected can have no link.
+
+  </Expandable>
+  <Expandable title="Zoom says the app needs approval">
+
+  Your Zoom account admin only allows approved apps. Ask them to approve **Talkturo Calendar** in the Zoom App Marketplace.
+
+  </Expandable>
+</ExpandableGroup>
+
+## Support
+
+Questions about Zoom in Talkturo? Write to [info@talkturo.com](mailto:info@talkturo.com) or use the [contact form](https://www.talkturo.com/en/contact).
