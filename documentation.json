@@ -216,7 +216,7 @@
                   {
                     "title": "Booking page tracking",
                     "path": "en/integrations/calendar-tracking",
-                    "icon": "chart-line"
+                    "icon": "target"
                   }
                 ]
               }
@@ -681,7 +681,7 @@
                   {
                     "title": "Tracking für die Buchungsseite",
                     "path": "de/integrations/calendar-tracking",
-                    "icon": "chart-line"
+                    "icon": "target"
                   }
                 ]
               }

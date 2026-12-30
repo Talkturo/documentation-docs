@@ -94,9 +94,9 @@ Enter an https address, click **Generate** for a signing secret and copy it into
 
 The payload is described in the [API reference](https://app.talkturo.com/api/docs). Besides the booking it carries `event_type_slug`, `answers`, `attribution` (where the booking came from) and `ac_tags` (the ActiveCampaign tags it sets).
 
-<Note>
+<Callout kind="info">
   `assistant_id` and `call_id` are `null` for a booking nobody's assistant made. If you already receive `booking.created` from an assistant's webhook, nothing changes there.
-</Note>
+</Callout>
 
 Every call is signed like the assistant webhooks: the header `X-Talkturo-Signature` has the form `t=<unix time>,v1=<HMAC-SHA256 of "<t>.<raw body>" with your secret>`. A call that is not answered with a 2xx status is tried again. An event type can have its own address; it is called in addition to the workspace's.
 
