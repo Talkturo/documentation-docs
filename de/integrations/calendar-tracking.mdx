@@ -94,9 +94,9 @@ Trage eine https-Adresse ein, klicke auf **Erzeugen** für einen Signaturschlüs
 
 Die Daten sind in der [API-Referenz](https://app.talkturo.com/api/docs) beschrieben. Neben der Buchung enthalten sie `event_type_slug`, `answers`, `attribution` (woher die Buchung kam) und `ac_tags` (die ActiveCampaign-Tags, die sie setzt).
 
-<Note>
+<Callout kind="info">
   `assistant_id` und `call_id` sind `null` bei einer Buchung, die kein Assistent gemacht hat. Wenn du `booking.created` schon über den Webhook eines Assistenten empfängst, ändert sich dort nichts.
-</Note>
+</Callout>
 
 Jeder Aufruf ist signiert wie die Webhooks der Assistenten: Der Header `X-Talkturo-Signature` hat die Form `t=<Unix-Zeit>,v1=<HMAC-SHA256 von "<t>.<Rohdaten>" mit deinem Schlüssel>`. Ein Aufruf, der nicht mit einem 2xx-Status beantwortet wird, wird wiederholt. Eine Terminart kann eine eigene Adresse haben; sie wird zusätzlich zu der des Workspace aufgerufen.
 
