@@ -212,6 +212,11 @@
                     "title": "Zoom",
                     "path": "en/integrations/zoom",
                     "icon": "video"
+                  },
+                  {
+                    "title": "Booking page tracking",
+                    "path": "en/integrations/calendar-tracking",
+                    "icon": "chart-line"
                   }
                 ]
               }
@@ -672,6 +677,11 @@
                     "title": "Zoom",
                     "path": "de/integrations/zoom",
                     "icon": "video"
+                  },
+                  {
+                    "title": "Tracking für die Buchungsseite",
+                    "path": "de/integrations/calendar-tracking",
+                    "icon": "chart-line"
                   }
                 ]
               }

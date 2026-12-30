@@ -1,0 +1,128 @@
+---
+title: Booking page tracking
+description: See where every booking in Talkturo Calendar comes from, and pass it on to ActiveCampaign, Meta, Google Analytics 4 and your own systems.
+---
+
+## What a booking can tell the outside world
+
+When somebody books on a Talkturo Calendar booking page, Talkturo can:
+
+- keep where the visitor came from (UTM values, ad click ids, the site before) on the booking and on the contact,
+- add the contact to a list in **ActiveCampaign** and set tags, also tags built from the campaign of the link,
+- count the booking as a conversion for your **Meta** ads and in **Google Analytics 4**,
+- call a **webhook** of yours for every booking, every move and every cancellation,
+- tell your own website what happens when the booking page is embedded there, and send the visitor on to a page of yours after the booking.
+
+You set this up once for the workspace under **Calendar → Settings → Tracking and integrations**. Each event type uses these settings unless you give it its own under **Calendar → Event types → Edit → Tracking**: per service you choose **As in the workspace**, **Off for this event type** or **Own values**. An own field you leave empty uses the workspace's value.
+
+Only owners and admins can change these settings. Keys, tokens and secrets are stored encrypted and are never shown again after saving.
+
+## Links: campaign values and prefilled fields
+
+Add the usual campaign values to the link of a booking page. They are kept on the booking and on the contact.
+
+```
+https://app.talkturo.com/book/your-workspace/your-event?utm_source=newsletter&utm_medium=email&utm_campaign=spring-2026&utm_content=button
+```
+
+| In the link | Kept as |
+| --- | --- |
+| `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `utm_id` | Campaign values |
+| `fbclid`, `gclid`, `gbraid`, `wbraid`, `ttclid`, `li_fat_id` | Ad click ids, passed on unchanged |
+| `name`, `email`, `phone` | Prefill the form. They are removed from the address bar right away and never reach a tracker |
+
+In Talkturo you find them in the booking's details under **Came from**, and on the contact as custom fields: `utm_source_first`, `utm_campaign_first` and so on for the first link that brought the contact, and `…_last` for the newest one.
+
+## ActiveCampaign
+
+<Steps>
+  <Step title="Enter address and key">
+
+  In ActiveCampaign open **Settings → Developer** and copy the API URL and the key into the card. Click **Check connection**.
+
+  </Step>
+  <Step title="Choose the list and the tags">
+
+  Choose the list new contacts are added to, the tags set on a booking and the tags set on a cancellation.
+
+  </Step>
+  <Step title="Save">
+
+  From now on every booking from the booking page becomes a contact with its campaign values (fields `UTM_SOURCE`, `UTM_MEDIUM`, `UTM_CAMPAIGN`, `UTM_CONTENT`, `UTM_TERM`, `LANDING_PAGE`; missing fields are created).
+
+  </Step>
+</Steps>
+
+**Tags from the link.** A tag can contain a placeholder: `{utm_campaign}-booked` becomes `spring-2026-booked` for a visitor who came through that campaign. Available placeholders: `{utm_source}`, `{utm_medium}`, `{utm_campaign}`, `{utm_content}`, `{utm_term}`, `{utm_id}`, `{event_slug}`. A tag whose placeholder is empty is not set. Tags are lower case and use `a-z`, `0-9`, `:`, `_` and `-`.
+
+**Per event type.** With **Own values** an event type can add its own tags to the workspace's or replace them, and use another list.
+
+**Cancellations.** A cancellation removes exactly the tags that booking had set and sets your cancellation tags. Moving a booking changes nothing.
+
+**Which bookings.** By default only bookings from the booking page are sent. You can also include bookings made by an assistant or by your team. Test bookings are never sent.
+
+**If something fails.** Talkturo tries again after 5 minutes, 30 minutes, 2 hours and 12 hours. The booking's details show under **Integrations** what was sent and which tags were set, or why it failed, with **Send again**.
+
+## Consent, Meta and Google Analytics 4
+
+When an event type has a Meta pixel or a GA4 measurement ID, the booking page shows a consent banner. Before the visitor agrees, nothing from Meta or Google is loaded and no cookie is set. The banner links to the privacy page you enter in the settings.
+
+You can switch **Ask visitors before tracking** off for a workspace. Tracking then starts without asking; whether that is allowed for your visitors is your responsibility.
+
+After the visitor agreed, the page reports these steps, with the same names Calendly uses, so existing custom conversions keep working:
+
+| Step | Meta pixel | Google Analytics 4 |
+| --- | --- | --- |
+| Page opened | `PageView`, `invitee_event_type_page` | page view, `invitee_event_type_page` |
+| Day chosen | `invitee_select_day` | `invitee_select_day` |
+| Time chosen | `invitee_select_time` | `invitee_select_time` |
+| Booked | `Lead` or `Schedule` (your choice), `invitee_meeting_scheduled` | `invitee_meeting_scheduled` |
+
+Each event carries the event type and the campaign values, never the visitor's name, e-mail address or phone number. In GA4, mark `invitee_meeting_scheduled` as a key event to count bookings as conversions.
+
+**Conversions API.** With a Conversions API token, Talkturo also reports the booking to Meta from the server, with the same event id as the browser's event, so Meta counts it once. The e-mail address, phone number and name are only sent as hashes. This is only sent when the visitor agreed.
+
+## Webhook for every booking
+
+Enter an https address, click **Generate** for a signing secret and copy it into your system, choose the events, and save. **Send a test** queues one booking that is marked as a test.
+
+| Event | When |
+| --- | --- |
+| `booking.created` | A booking was made: on the booking page, by an assistant or by your team |
+| `booking.rescheduled` | A booking was moved. It keeps its `booking_id`; `previous_starts_at` and `previous_ends_at` are the time it had |
+| `booking.cancelled` | A booking was cancelled; `cancelled_by` says who and `cancel_reason` why |
+
+The payload is described in the [API reference](https://app.talkturo.com/api/docs). Besides the booking it carries `event_type_slug`, `answers`, `attribution` (where the booking came from) and `ac_tags` (the ActiveCampaign tags it sets).
+
+<Note>
+  `assistant_id` and `call_id` are `null` for a booking nobody's assistant made. If you already receive `booking.created` from an assistant's webhook, nothing changes there.
+</Note>
+
+Every call is signed like the assistant webhooks: the header `X-Talkturo-Signature` has the form `t=<unix time>,v1=<HMAC-SHA256 of "<t>.<raw body>" with your secret>`. A call that is not answered with a 2xx status is tried again. An event type can have its own address; it is called in addition to the workspace's.
+
+## Embedding the booking page
+
+Inside an `iframe` the booking page tells the page around it what happens. No message carries personal data.
+
+| Message | Payload |
+| --- | --- |
+| `talkturo.event_type_viewed` | `{ eventType }` |
+| `talkturo.date_and_time_selected` | `{ eventType }` |
+| `talkturo.event_scheduled` | `{ eventType, bookingId, startsAt, eventId }` |
+| `talkturo.page_height` | `{ height: "1200px" }` |
+
+```html
+<iframe id="booking" src="https://app.talkturo.com/book/your-workspace/your-event" style="width: 100%; height: 820px; border: 0"></iframe>
+<script>
+  window.addEventListener('message', (message) => {
+    if (message.origin !== 'https://app.talkturo.com') return;
+    const { event, payload } = message.data ?? {};
+    if (event === 'talkturo.page_height') document.getElementById('booking').style.height = payload.height;
+    if (event === 'talkturo.event_scheduled') console.log('booked', payload.bookingId, payload.startsAt);
+  });
+</script>
+```
+
+## Redirect after booking
+
+Switch **Redirect after booking** on and enter an https address of yours, for example a thank-you page. After the confirmation the visitor is sent there. With **Add the booking's details to the address** the address gets `event_type`, `starts_at`, `booking_id` and the campaign values, never a name, an e-mail address or a phone number.

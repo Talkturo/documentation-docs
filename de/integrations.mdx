@@ -151,6 +151,8 @@ Assistent-Event-Webhooks senden Anrufereignisse von Talkturo an deine externen S
 | `call.ended` | Ein Anruf endet | CRM-Updates, Analytics-Pipelines, Automatisierungen nach dem Anruf |
 | `call.transcribed` | Ein Transkript wird verfügbar | QA-Review, Zusammenfassung, Speicherung, Suchindexierung |
 
+Talkturo Calendar hat einen eigenen Webhook für Buchungen, Verschiebungen und Absagen. Siehe [Tracking für die Buchungsseite](/de/integrations/calendar-tracking#webhook-für-jede-buchung).
+
 ### Webhook-Sicherheit
 
 Talkturo signiert Webhook-Anfragen mit einer HMAC-Signatur, damit dein Server prüfen kann, dass das Ereignis von Talkturo stammt.
