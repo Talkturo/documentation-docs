@@ -151,6 +151,8 @@ Assistant event webhooks send call events from Talkturo to your external systems
 | `call.ended` | A call completes | CRM updates, analytics pipelines, post-call automations |
 | `call.transcribed` | A transcript becomes available | QA review, summarization, storage, search indexing |
 
+Talkturo Calendar has its own webhook for bookings, moves and cancellations. See [Booking page tracking](/en/integrations/calendar-tracking#webhook-for-every-booking).
+
 ### Webhook security
 
 Talkturo signs webhook requests with an HMAC signature so your server can verify that the event came from Talkturo.

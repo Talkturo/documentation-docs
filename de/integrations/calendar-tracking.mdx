@@ -1,0 +1,128 @@
+---
+title: Tracking für die Buchungsseite
+description: Sieh, woher jede Buchung in Talkturo Calendar kommt, und gib sie an ActiveCampaign, Meta, Google Analytics 4 und deine eigenen Systeme weiter.
+---
+
+## Was eine Buchung nach außen melden kann
+
+Wenn jemand auf einer Buchungsseite von Talkturo Calendar bucht, kann Talkturo:
+
+- an der Buchung und am Kontakt festhalten, woher der Besucher kam (UTM-Werte, Klick-IDs von Anzeigen, die Seite davor),
+- den Kontakt in **ActiveCampaign** in eine Liste eintragen und Tags setzen, auch Tags aus der Kampagne des Links,
+- die Buchung als Conversion für deine **Meta**-Anzeigen und in **Google Analytics 4** zählen,
+- bei jeder Buchung, jeder Verschiebung und jeder Absage einen **Webhook** von dir aufrufen,
+- deiner eigenen Website mitteilen, was passiert, wenn die Buchungsseite dort eingebettet ist, und den Besucher nach der Buchung auf eine deiner Seiten weiterleiten.
+
+Du richtest das einmal für den Workspace ein, unter **Kalender → Einstellungen → Tracking und Integrationen**. Jede Terminart nutzt diese Einstellungen, solange du ihr unter **Kalender → Terminarten → Bearbeiten → Tracking** keine eigenen gibst: pro Dienst wählst du **Wie im Workspace**, **Aus für diese Terminart** oder **Eigene Werte**. Ein eigenes Feld, das du leer lässt, nutzt den Wert des Workspace.
+
+Nur Inhaber und Admins können diese Einstellungen ändern. Schlüssel, Tokens und Secrets werden verschlüsselt gespeichert und nach dem Speichern nicht mehr angezeigt.
+
+## Links: Kampagnenwerte und vorausgefüllte Felder
+
+Hänge die üblichen Kampagnenwerte an den Link einer Buchungsseite. Sie werden an der Buchung und am Kontakt gespeichert.
+
+```
+https://app.talkturo.com/book/dein-workspace/deine-terminart?utm_source=newsletter&utm_medium=email&utm_campaign=fruehjahr-2026&utm_content=button
+```
+
+| Im Link | Gespeichert als |
+| --- | --- |
+| `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `utm_id` | Kampagnenwerte |
+| `fbclid`, `gclid`, `gbraid`, `wbraid`, `ttclid`, `li_fat_id` | Klick-IDs von Anzeigen, unverändert weitergegeben |
+| `name`, `email`, `phone` | Füllen das Formular vor. Sie werden sofort aus der Adresszeile entfernt und erreichen nie einen Tracker |
+
+In Talkturo findest du sie in den Details der Buchung unter **Herkunft** und am Kontakt als eigene Felder: `utm_source_first`, `utm_campaign_first` und so weiter für den ersten Link, der den Kontakt gebracht hat, und `…_last` für den neuesten.
+
+## ActiveCampaign
+
+<Steps>
+  <Step title="Adresse und Schlüssel eintragen">
+
+  Öffne in ActiveCampaign **Einstellungen → Entwickler** und kopiere die API-URL und den Schlüssel in die Karte. Klicke auf **Verbindung prüfen**.
+
+  </Step>
+  <Step title="Liste und Tags wählen">
+
+  Wähle die Liste, in die neue Kontakte eingetragen werden, die Tags bei einer Buchung und die Tags bei einer Absage.
+
+  </Step>
+  <Step title="Speichern">
+
+  Ab jetzt wird jede Buchung über die Buchungsseite ein Kontakt mit seinen Kampagnenwerten (Felder `UTM_SOURCE`, `UTM_MEDIUM`, `UTM_CAMPAIGN`, `UTM_CONTENT`, `UTM_TERM`, `LANDING_PAGE`; fehlende Felder werden angelegt).
+
+  </Step>
+</Steps>
+
+**Tags aus dem Link.** Ein Tag kann einen Platzhalter enthalten: Aus `{utm_campaign}-termin-gebucht` wird `fruehjahr-2026-termin-gebucht` für einen Besucher, der über diese Kampagne kam. Verfügbare Platzhalter: `{utm_source}`, `{utm_medium}`, `{utm_campaign}`, `{utm_content}`, `{utm_term}`, `{utm_id}`, `{event_slug}`. Ein Tag, dessen Platzhalter leer ist, wird nicht gesetzt. Tags sind kleingeschrieben und bestehen aus `a-z`, `0-9`, `:`, `_` und `-`.
+
+**Pro Terminart.** Mit **Eigene Werte** kann eine Terminart eigene Tags zu denen des Workspace hinzufügen oder sie ersetzen und eine andere Liste nutzen.
+
+**Absagen.** Eine Absage entfernt genau die Tags, die diese Buchung gesetzt hat, und setzt deine Absage-Tags. Eine Verschiebung ändert nichts.
+
+**Welche Buchungen.** Standardmäßig werden nur Buchungen über die Buchungsseite gesendet. Du kannst auch Buchungen durch einen Assistenten oder durch dein Team einschließen. Testbuchungen werden nie gesendet.
+
+**Wenn etwas fehlschlägt.** Talkturo versucht es nach 5 Minuten, 30 Minuten, 2 Stunden und 12 Stunden erneut. In den Details der Buchung siehst du unter **Integrationen**, was gesendet und welche Tags gesetzt wurden, oder warum es fehlschlug, mit **Erneut senden**.
+
+## Einwilligung, Meta und Google Analytics 4
+
+Hat eine Terminart ein Meta-Pixel oder eine GA4-Mess-ID, zeigt die Buchungsseite ein Einwilligungsbanner. Bevor der Besucher zustimmt, wird nichts von Meta oder Google geladen und kein Cookie gesetzt. Das Banner verlinkt die Datenschutzseite, die du in den Einstellungen einträgst.
+
+Du kannst **Besucher vor dem Tracking fragen** für einen Workspace ausschalten. Das Tracking startet dann ohne Nachfrage; ob das für deine Besucher zulässig ist, liegt in deiner Verantwortung.
+
+Nach der Zustimmung meldet die Seite diese Schritte, mit denselben Namen wie Calendly, damit bestehende Custom Conversions weiter funktionieren:
+
+| Schritt | Meta-Pixel | Google Analytics 4 |
+| --- | --- | --- |
+| Seite geöffnet | `PageView`, `invitee_event_type_page` | Seitenaufruf, `invitee_event_type_page` |
+| Tag gewählt | `invitee_select_day` | `invitee_select_day` |
+| Uhrzeit gewählt | `invitee_select_time` | `invitee_select_time` |
+| Gebucht | `Lead` oder `Schedule` (deine Wahl), `invitee_meeting_scheduled` | `invitee_meeting_scheduled` |
+
+Jedes Ereignis enthält die Terminart und die Kampagnenwerte, nie Name, E-Mail-Adresse oder Telefonnummer des Besuchers. Markiere `invitee_meeting_scheduled` in GA4 als Schlüsselereignis, damit Buchungen als Conversions zählen.
+
+**Conversions API.** Mit einem Conversions-API-Token meldet Talkturo die Buchung zusätzlich vom Server an Meta, mit derselben Event-ID wie das Ereignis im Browser, damit Meta sie nur einmal zählt. E-Mail-Adresse, Telefonnummer und Name werden nur als Hash gesendet. Das passiert nur, wenn der Besucher zugestimmt hat.
+
+## Webhook für jede Buchung
+
+Trage eine https-Adresse ein, klicke auf **Erzeugen** für einen Signaturschlüssel und kopiere ihn in dein System, wähle die Ereignisse und speichere. **Test senden** stellt eine Buchung ein, die als Test markiert ist.
+
+| Ereignis | Wann |
+| --- | --- |
+| `booking.created` | Eine Buchung wurde gemacht: über die Buchungsseite, durch einen Assistenten oder durch dein Team |
+| `booking.rescheduled` | Eine Buchung wurde verschoben. Sie behält ihre `booking_id`; `previous_starts_at` und `previous_ends_at` sind die Zeit, die sie hatte |
+| `booking.cancelled` | Eine Buchung wurde abgesagt; `cancelled_by` sagt, von wem, und `cancel_reason`, warum |
+
+Die Daten sind in der [API-Referenz](https://app.talkturo.com/api/docs) beschrieben. Neben der Buchung enthalten sie `event_type_slug`, `answers`, `attribution` (woher die Buchung kam) und `ac_tags` (die ActiveCampaign-Tags, die sie setzt).
+
+<Note>
+  `assistant_id` und `call_id` sind `null` bei einer Buchung, die kein Assistent gemacht hat. Wenn du `booking.created` schon über den Webhook eines Assistenten empfängst, ändert sich dort nichts.
+</Note>
+
+Jeder Aufruf ist signiert wie die Webhooks der Assistenten: Der Header `X-Talkturo-Signature` hat die Form `t=<Unix-Zeit>,v1=<HMAC-SHA256 von "<t>.<Rohdaten>" mit deinem Schlüssel>`. Ein Aufruf, der nicht mit einem 2xx-Status beantwortet wird, wird wiederholt. Eine Terminart kann eine eigene Adresse haben; sie wird zusätzlich zu der des Workspace aufgerufen.
+
+## Die Buchungsseite einbetten
+
+In einem `iframe` teilt die Buchungsseite der Seite um sie herum mit, was passiert. Keine Nachricht enthält persönliche Daten.
+
+| Nachricht | Inhalt |
+| --- | --- |
+| `talkturo.event_type_viewed` | `{ eventType }` |
+| `talkturo.date_and_time_selected` | `{ eventType }` |
+| `talkturo.event_scheduled` | `{ eventType, bookingId, startsAt, eventId }` |
+| `talkturo.page_height` | `{ height: "1200px" }` |
+
+```html
+<iframe id="booking" src="https://app.talkturo.com/book/dein-workspace/deine-terminart" style="width: 100%; height: 820px; border: 0"></iframe>
+<script>
+  window.addEventListener('message', (message) => {
+    if (message.origin !== 'https://app.talkturo.com') return;
+    const { event, payload } = message.data ?? {};
+    if (event === 'talkturo.page_height') document.getElementById('booking').style.height = payload.height;
+    if (event === 'talkturo.event_scheduled') console.log('gebucht', payload.bookingId, payload.startsAt);
+  });
+</script>
+```
+
+## Weiterleitung nach der Buchung
+
+Schalte **Weiterleitung nach der Buchung** ein und trage eine https-Adresse von dir ein, zum Beispiel eine Dankeseite. Nach der Bestätigung wird der Besucher dorthin geleitet. Mit **Angaben zur Buchung an die Adresse anhängen** bekommt die Adresse `event_type`, `starts_at`, `booking_id` und die Kampagnenwerte, nie einen Namen, eine E-Mail-Adresse oder eine Telefonnummer.
