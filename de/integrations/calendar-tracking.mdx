@@ -13,7 +13,7 @@ Wenn jemand auf einer Buchungsseite von Talkturo Calendar bucht, kann Talkturo:
 - bei jeder Buchung, jeder Verschiebung und jeder Absage einen **Webhook** von dir aufrufen,
 - deiner eigenen Website mitteilen, was passiert, wenn die Buchungsseite dort eingebettet ist, und den Besucher nach der Buchung auf eine deiner Seiten weiterleiten.
 
-Du richtest das einmal für den Workspace ein, unter **Kalender → Einstellungen → Tracking und Integrationen**. Jede Terminart nutzt diese Einstellungen, solange du ihr unter **Kalender → Terminarten → Bearbeiten → Tracking** keine eigenen gibst: pro Dienst wählst du **Wie im Workspace**, **Aus für diese Terminart** oder **Eigene Werte**. Ein eigenes Feld, das du leer lässt, nutzt den Wert des Workspace.
+Du richtest das einmal für den Workspace ein, unter **Kalender → Einstellungen → Tracking und Integrationen**. Jede Terminart nutzt diese Einstellungen, solange du ihr unter **Kalender → Terminarten → Bearbeiten → Tracking** keine eigenen gibst: pro Dienst wählst du **Wie im Workspace**, **Aus für diese Terminart** oder **Eigene Werte**. Ein eigenes Feld, das du leer lässt, nutzt den Wert des Workspace. Unter **Wie im Workspace** siehst du, was das gerade ist, und **Im Workspace einrichten** führt dich dorthin.
 
 Nur Inhaber und Admins können diese Einstellungen ändern. Schlüssel, Tokens und Secrets werden verschlüsselt gespeichert und nach dem Speichern nicht mehr angezeigt.
 
@@ -43,25 +43,25 @@ In Talkturo findest du sie in den Details der Buchung unter **Herkunft** und am 
   </Step>
   <Step title="Liste und Tags wählen">
 
-  Wähle die Liste, in die neue Kontakte eingetragen werden, die Tags bei einer Buchung und die Tags bei einer Absage.
+  Wähle die Liste, in die neue Kontakte eingetragen werden, die Tags bei einer Buchung und die Tags bei einer Absage. Wenn du ActiveCampaign einschaltest, stehen dort `booked` und `booking-cancelled`; ändere sie, wie du möchtest.
 
   </Step>
   <Step title="Speichern">
 
-  Ab jetzt wird jede Buchung über die Buchungsseite ein Kontakt mit seinen Kampagnenwerten (Felder `UTM_SOURCE`, `UTM_MEDIUM`, `UTM_CAMPAIGN`, `UTM_CONTENT`, `UTM_TERM`, `LANDING_PAGE`; fehlende Felder werden angelegt).
+  Beim Speichern wird die Verbindung noch einmal geprüft. Ab jetzt wird jede Buchung über die Buchungsseite ein Kontakt mit seinen Kampagnenwerten (Felder `UTM_SOURCE`, `UTM_MEDIUM`, `UTM_CAMPAIGN`, `UTM_CONTENT`, `UTM_TERM`, `LANDING_PAGE`; fehlende Felder werden angelegt). Heißen deine Felder anders, trage ihre Namen unter **UTM-Felder in ActiveCampaign** ein.
 
   </Step>
 </Steps>
 
 **Tags aus dem Link.** Ein Tag kann einen Platzhalter enthalten: Aus `{utm_campaign}-termin-gebucht` wird `fruehjahr-2026-termin-gebucht` für einen Besucher, der über diese Kampagne kam. Verfügbare Platzhalter: `{utm_source}`, `{utm_medium}`, `{utm_campaign}`, `{utm_content}`, `{utm_term}`, `{utm_id}`, `{event_slug}`. Ein Tag, dessen Platzhalter leer ist, wird nicht gesetzt. Tags sind kleingeschrieben und bestehen aus `a-z`, `0-9`, `:`, `_` und `-`.
 
-**Pro Terminart.** Mit **Eigene Werte** kann eine Terminart eigene Tags zu denen des Workspace hinzufügen oder sie ersetzen und eine andere Liste nutzen.
+**Pro Terminart.** Mit **Eigene Werte** kann eine Terminart eigene Tags zu denen des Workspace hinzufügen oder sie ersetzen und eine andere Liste oder andere Felder nutzen.
 
 **Absagen.** Eine Absage entfernt genau die Tags, die diese Buchung gesetzt hat, und setzt deine Absage-Tags. Eine Verschiebung ändert nichts.
 
 **Welche Buchungen.** Standardmäßig werden nur Buchungen über die Buchungsseite gesendet. Du kannst auch Buchungen durch einen Assistenten oder durch dein Team einschließen. Testbuchungen werden nie gesendet.
 
-**Wenn etwas fehlschlägt.** Talkturo versucht es nach 5 Minuten, 30 Minuten, 2 Stunden und 12 Stunden erneut. In den Details der Buchung siehst du unter **Integrationen**, was gesendet und welche Tags gesetzt wurden, oder warum es fehlschlug, mit **Erneut senden**.
+**Wenn etwas fehlschlägt.** Talkturo versucht es nach 5 Minuten, 30 Minuten, 2 Stunden und 12 Stunden erneut. In den Details der Buchung siehst du unter **Integrationen**, was gesendet und welche Tags gesetzt wurden, oder warum es fehlschlug, mit **Erneut senden**. In den Einstellungen steht der letzte Fehler von ActiveCampaign und von Meta, bis wieder eine Buchung durchgegangen ist.
 
 ## Einwilligung, Meta und Google Analytics 4
 
@@ -76,11 +76,15 @@ Nach der Zustimmung meldet die Seite diese Schritte, mit denselben Namen wie Cal
 | Seite geöffnet | `PageView`, `invitee_event_type_page` | Seitenaufruf, `invitee_event_type_page` |
 | Tag gewählt | `invitee_select_day` | `invitee_select_day` |
 | Uhrzeit gewählt | `invitee_select_time` | `invitee_select_time` |
-| Gebucht | `Lead` oder `Schedule` (deine Wahl), `invitee_meeting_scheduled` | `invitee_meeting_scheduled` |
+| Gebucht | `Lead`, `Schedule` oder beides (deine Wahl), `invitee_meeting_scheduled` | `invitee_meeting_scheduled` |
 
 Jedes Ereignis enthält die Terminart und die Kampagnenwerte, nie Name, E-Mail-Adresse oder Telefonnummer des Besuchers. Markiere `invitee_meeting_scheduled` in GA4 als Schlüsselereignis, damit Buchungen als Conversions zählen.
 
+**Was eine Buchung wert ist.** Bei Meta kannst du den Wert einer Buchung mit ihrer Währung und eine Kategorie eintragen. Die Buchung enthält dann `value`, `currency` und `content_category`, im Browser und vom Server. Eine Terminart kann eigene Werte haben.
+
 **Conversions API.** Mit einem Conversions-API-Token meldet Talkturo die Buchung zusätzlich vom Server an Meta, mit derselben Event-ID wie das Ereignis im Browser, damit Meta sie nur einmal zählt. E-Mail-Adresse, Telefonnummer und Name werden nur als Hash gesendet. Das passiert nur, wenn der Besucher zugestimmt hat.
+
+**Eine Terminart mit eigenem Pixel** braucht ein eigenes Conversions-API-Token: Ein Token gehört zu seinem Pixel. Ohne eigenes Token werden ihre Buchungen nur im Browser des Besuchers gezählt.
 
 ## Webhook für jede Buchung
 
@@ -89,7 +93,7 @@ Trage eine https-Adresse ein, klicke auf **Erzeugen** für einen Signaturschlüs
 | Ereignis | Wann |
 | --- | --- |
 | `booking.created` | Eine Buchung wurde gemacht: über die Buchungsseite, durch einen Assistenten oder durch dein Team |
-| `booking.rescheduled` | Eine Buchung wurde verschoben. Sie behält ihre `booking_id`; `previous_starts_at` und `previous_ends_at` sind die Zeit, die sie hatte |
+| `booking.rescheduled` | Eine Buchung wurde verschoben. Sie behält ihre `booking_id`, und `rescheduled_from_id` ist dieselbe ID; `previous_starts_at` und `previous_ends_at` sind die Zeit, die sie hatte |
 | `booking.cancelled` | Eine Buchung wurde abgesagt; `cancelled_by` sagt, von wem, und `cancel_reason`, warum |
 
 Die Daten sind in der [API-Referenz](https://app.talkturo.com/api/docs) beschrieben. Neben der Buchung enthalten sie `event_type_slug`, `answers`, `attribution` (woher die Buchung kam) und `ac_tags` (die ActiveCampaign-Tags, die sie setzt).
@@ -98,7 +102,7 @@ Die Daten sind in der [API-Referenz](https://app.talkturo.com/api/docs) beschrie
   `assistant_id` und `call_id` sind `null` bei einer Buchung, die kein Assistent gemacht hat. Wenn du `booking.created` schon über den Webhook eines Assistenten empfängst, ändert sich dort nichts.
 </Callout>
 
-Jeder Aufruf ist signiert wie die Webhooks der Assistenten: Der Header `X-Talkturo-Signature` hat die Form `t=<Unix-Zeit>,v1=<HMAC-SHA256 von "<t>.<Rohdaten>" mit deinem Schlüssel>`. Ein Aufruf, der nicht mit einem 2xx-Status beantwortet wird, wird wiederholt. Eine Terminart kann eine eigene Adresse haben; sie wird zusätzlich zu der des Workspace aufgerufen.
+Jeder Aufruf ist signiert wie die Webhooks der Assistenten: Der Header `X-Talkturo-Signature` hat die Form `t=<Unix-Zeit>,v1=<HMAC-SHA256 von "<t>.<Rohdaten>" mit deinem Schlüssel>`. Ein Aufruf, der nicht mit einem 2xx-Status beantwortet wird, wird wiederholt. Eine Terminart kann eine eigene Adresse haben. Sie wird zusätzlich zu der des Workspace aufgerufen, außer du nimmst das Häkchen bei **Auch die Adresse des Workspace aufrufen** heraus. Buchungen aus einem Testanruf werden nicht gesendet.
 
 ## Die Buchungsseite einbetten
 

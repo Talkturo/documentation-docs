@@ -8,6 +8,20 @@ description: >-
 
 Stay informed about the latest enhancements to Talkturo's enterprise voice AI platform. Review release notes below, ordered newest first.
 
+<Update label="2026-12-30" description="v4.2.0" tags={["feature","improvement"]}>
+  ## New Features
+
+  - **Booking page tracking for Talkturo Calendar** — Every booking keeps where it came from: UTM values, ad click ids and the site before, on the booking and on the contact. A booking can create a contact with tags in ActiveCampaign, count as a conversion for Meta (in the browser and through the Conversions API) and in Google Analytics 4, and send the visitor on to a page of yours. You set it up for the workspace, and per event type where it should differ. See [Booking page tracking](/en/integrations/calendar-tracking).
+  - **Consent banner on booking pages** — When a booking page has a Meta pixel or a GA4 measurement ID, visitors are asked first. Nothing from Meta or Google is loaded before they agree. See [Booking page tracking](/en/integrations/calendar-tracking).
+  - **Webhook for every booking** — The calendar has its own webhook: `booking.created` for every booking, and the new events `booking.rescheduled` and `booking.cancelled`. See [Booking page tracking](/en/integrations/calendar-tracking).
+  - **Country list and prefilled fields on booking pages** — The phone field has a searchable country list, and `name`, `email` and `phone` in the link fill in the form. See [Booking page tracking](/en/integrations/calendar-tracking).
+
+  ## Good to know for webhook receivers
+
+  - **`assistant_id` can be `null` in booking events** — A booking from the booking page or by your team has no assistant, so `assistant_id` and `call_id` are `null` there. This only concerns the calendar's own webhook; the webhook of an assistant goes on sending its own bookings with its `assistant_id`.
+  - **New fields in booking events** — `event_type_slug`, `answers`, `attribution`, `ac_tags`, `cancel_reason`, `cancelled_by`, `previous_starts_at`, `previous_ends_at` and `rescheduled_from_id`. Existing fields are unchanged.
+</Update>
+
 <Update label="2026-10-10" description="v4.1.0" tags={["feature","improvement","bugfix"]}>
   ## New Features
 

@@ -8,6 +8,20 @@ description: >-
 
 Bleibe über die neuesten Verbesserungen der Enterprise-Voice-AI-Plattform von Talkturo informiert. Die Release Notes unten sind von neu nach alt sortiert.
 
+<Update label="2026-12-30" description="v4.2.0" tags={["feature","improvement"]}>
+  ## Neue Features
+
+  - **Tracking für die Buchungsseite des Talkturo Kalenders** — Jede Buchung hält fest, woher sie kam: UTM-Werte, Klick-IDs von Anzeigen und die Seite davor, an der Buchung und am Kontakt. Eine Buchung kann in ActiveCampaign einen Kontakt mit Tags anlegen, bei Meta (im Browser und über die Conversions API) und in Google Analytics 4 als Conversion zählen und den Besucher auf eine deiner Seiten weiterleiten. Du richtest das für den Workspace ein, und pro Terminart, wo es anders sein soll. Siehe [Tracking für die Buchungsseite](/de/integrations/calendar-tracking).
+  - **Einwilligungsbanner auf Buchungsseiten** — Hat eine Buchungsseite ein Meta-Pixel oder eine GA4-Mess-ID, werden Besucher zuerst gefragt. Bevor sie zustimmen, wird nichts von Meta oder Google geladen. Siehe [Tracking für die Buchungsseite](/de/integrations/calendar-tracking).
+  - **Webhook für jede Buchung** — Der Kalender hat einen eigenen Webhook: `booking.created` für jede Buchung und die neuen Ereignisse `booking.rescheduled` und `booking.cancelled`. Siehe [Tracking für die Buchungsseite](/de/integrations/calendar-tracking).
+  - **Länderliste und vorausgefüllte Felder auf Buchungsseiten** — Das Telefonfeld hat eine durchsuchbare Länderliste, und `name`, `email` und `phone` im Link füllen das Formular aus. Siehe [Tracking für die Buchungsseite](/de/integrations/calendar-tracking).
+
+  ## Gut zu wissen für Webhook-Empfänger
+
+  - **`assistant_id` kann in Buchungsereignissen `null` sein** — Eine Buchung über die Buchungsseite oder durch dein Team hat keinen Assistenten, deshalb sind `assistant_id` und `call_id` dort `null`. Das betrifft nur den eigenen Webhook des Kalenders; der Webhook eines Assistenten sendet seine Buchungen weiter mit seiner `assistant_id`.
+  - **Neue Felder in Buchungsereignissen** — `event_type_slug`, `answers`, `attribution`, `ac_tags`, `cancel_reason`, `cancelled_by`, `previous_starts_at`, `previous_ends_at` und `rescheduled_from_id`. Bestehende Felder sind unverändert.
+</Update>
+
 <Update label="2026-10-10" description="v4.1.0" tags={["feature","improvement","bugfix"]}>
   ## Neue Features
 
